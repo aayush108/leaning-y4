@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f5132" />
+      <stop offset="100%" stop-color="#0a2e1f" />
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047" />
+      <stop offset="100%" stop-color="#f59e0b" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#bg)" />
+  <path d="M64 14 L106 30 V62 C106 88 87 107 64 116 C41 107 22 88 22 62 V30 Z" fill="#112236" stroke="url(#gold)" stroke-width="5" />
+  <circle cx="64" cy="60" r="24" fill="#ffffff" stroke="#0f172a" stroke-width="3" />
+  <polygon points="64,45 75,53 71,66 57,66 53,53" fill="#0f172a" />
+  <path d="M64 36 V45 M43 50 L53 53 M85 50 L75 53 M49 77 L57 66 M79 77 L71 66" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round" />
+  <rect x="44" y="90" width="40" height="14" rx="7" fill="url(#gold)" />
+  <text x="64" y="100.5" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="900" font-size="10" fill="#0f172a">Y4 FC</text>
+</svg>
