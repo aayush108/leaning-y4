@@ -58,8 +58,8 @@ const ENGLISH_ARENAS: ArenaCardDef[] = [
     subject: 'english',
     icon: '🧤',
     tag: 'Spelling & Word Power',
-    title: 'Word Vault Shootout',
-    desc: 'Hear & spell Year 3/4 statutory words, win Homophone Headers, and forge Prefix/Suffix strikes.',
+    title: 'Spelling Test Shootout',
+    desc: 'Listen, spell Year 3/4 statutory words from memory, then train homophones and prefixes.',
     cta: 'Step to Penalty Spot →',
   },
   {

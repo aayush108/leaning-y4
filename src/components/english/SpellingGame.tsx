@@ -131,7 +131,7 @@ export function SpellingGame({
   };
 
   return (
-    <section className="game-panel" aria-label="Word Vault Penalty Shootout">
+    <section className="game-panel" aria-label="Word Vault Spelling Test">
       <div className="drill-topbar">
         <button type="button" className="btn btn--ghost" onClick={onBack}>
           <ArrowLeft size={18} />
@@ -151,8 +151,8 @@ export function SpellingGame({
       </div>
 
       <div>
-        <h2 className="section-title">🧤 Word Vault: Penalty Shootout</h2>
-        <p className="section-sub">Tap tiles on a tablet or type on your laptop to bury penalties!</p>
+        <h2 className="section-title">🧤 Spelling Test: Word Vault</h2>
+        <p className="section-sub">Listen to each word, use the clue, then spell it from memory. Type it or build it with letter tiles.</p>
       </div>
 
       <div className="material-chips" role="group" aria-label="Word Vault training mode">
@@ -161,7 +161,7 @@ export function SpellingGame({
           className={`material-chip ${mode === 'spelling' ? 'material-chip--active' : ''}`}
           onClick={() => switchMode('spelling')}
         >
-          Year 3/4 Statutory Words
+          Spelling Test · Year 3/4 Words
         </button>
         <button
           type="button"
@@ -199,7 +199,7 @@ export function SpellingGame({
         <>
           <div className="question-box">
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.6rem', alignItems: 'center' }}>
-              <span className="arena-tag">Year 3/4 Statutory Spelling</span>
+              <span className="arena-tag">Matchday Spelling Test · {step + 1} of 5</span>
               <button
                 type="button"
                 className="btn btn--cyan"
@@ -210,7 +210,7 @@ export function SpellingGame({
               </button>
             </div>
             <p className="question-prompt" style={{ marginBlockStart: '0.65rem' }}>
-              Clue: {currentWord.clue}
+              Listen to the word, then spell it from memory. Clue: {currentWord.clue}
             </p>
             <p className="sentence-highlight">
               “{currentWord.sentence.replace(new RegExp(currentWord.word, 'i'), '_______')}”

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, CheckCircle2, RotateCcw, Sparkles, Volume2 } from 'lucide-react';
+import { ArrowLeft, BookOpen, CheckCircle2, RotateCcw, Sparkles, Volume2 } from 'lucide-react';
 import { GRAMMAR_QUESTIONS } from '../../data/englishData';
 import type { GrammarQuestion, SkillId } from '../../types';
 import { playTone, speakText } from '../../utils/audio';
@@ -22,6 +22,34 @@ const FILTER_LABELS: { id: TopicFilter; label: string }[] = [
   { id: 'standard-english', label: 'Standard English' },
   { id: 'expanded-clauses', label: 'Noun Phrases & Clauses' },
 ];
+
+const GRAMMAR_LESSONS: Record<GrammarQuestion['skill'], { title: string; rule: string; example: string }> = {
+  'fronted-adverbials': {
+    title: 'Start with when, where or how',
+    rule: 'A fronted adverbial is a word or phrase at the start of a sentence that tells us when, where or how something happens. Put a comma after the whole phrase.',
+    example: 'Before kick-off, the team warmed up.',
+  },
+  'direct-speech': {
+    title: 'Show the exact words someone says',
+    rule: 'Put inverted commas around the spoken words. Start speech with a capital letter, and keep its full stop, question mark or exclamation mark inside the closing marks.',
+    example: '“What a goal!” cheered the captain.',
+  },
+  apostrophes: {
+    title: 'Show who owns something',
+    rule: 'For one owner, add apostrophe + s. For a regular plural already ending in s, put the apostrophe after the s. Irregular plurals such as children take apostrophe + s.',
+    example: 'the keeper’s gloves · the players’ boots · the children’s team',
+  },
+  'standard-english': {
+    title: 'Choose the correct verb form',
+    rule: 'Standard English matches the subject to its verb. Use “we were”, “I did” and “should have”; “should of” is a common mistake because it sounds similar.',
+    example: 'We were ready, and we should have practised.',
+  },
+  'expanded-clauses': {
+    title: 'Add detail to nouns and sentences',
+    rule: 'An expanded noun phrase adds detail to a noun. A clause contains a verb and can add extra information when it is joined to the main clause.',
+    example: 'the bright red ball beside the goal · Messi passed while the crowd cheered.',
+  },
+};
 
 function pickRoundQuestions(filter: TopicFilter): GrammarQuestion[] {
   const pool = filter === 'all' ? GRAMMAR_QUESTIONS : GRAMMAR_QUESTIONS.filter((q) => q.skill === filter);
@@ -135,7 +163,7 @@ export function GrammarGame({
 
       <div>
         <h2 className="section-title">🥅 Free-Kick Grammar Arena</h2>
-        <p className="section-sub">Pick a Year 4 grammar drill or play the full match mix.</p>
+        <p className="section-sub">Learn a rule, practise it in a matchday question, then read your coach’s explanation.</p>
       </div>
 
       <div className="material-chips" role="group" aria-label="Grammar topic filter">
@@ -169,6 +197,16 @@ export function GrammarGame({
         </div>
       ) : (
         <>
+          <aside className="grammar-lesson" aria-labelledby="grammar-lesson-title">
+            <div className="grammar-lesson__icon" aria-hidden="true"><BookOpen size={21} /></div>
+            <div className="grammar-lesson__copy">
+              <span className="grammar-lesson__eyebrow">Quick lesson · {current.skill.replaceAll('-', ' ')}</span>
+              <h3 id="grammar-lesson-title">{GRAMMAR_LESSONS[current.skill].title}</h3>
+              <p>{GRAMMAR_LESSONS[current.skill].rule}</p>
+              <p className="grammar-lesson__example"><strong>Example:</strong> {GRAMMAR_LESSONS[current.skill].example}</p>
+            </div>
+          </aside>
+
           <div className="question-box">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
               <span className="arena-tag">{current.skill.replace('-', ' ')}</span>
