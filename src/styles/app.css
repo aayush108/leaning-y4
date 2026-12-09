@@ -1123,3 +1123,143 @@ body {
   .pitch-hero::after { inset-inline-end: -3rem; opacity: 0.65; }
   .grammar-lesson { grid-template-columns: 1fr; }
 }
+
+.arena-grid--geography .arena-card-wrap { width: min(100%, 640px); justify-self: center; }
+.arena-icon--geography { background: #fff0cb; }
+.arena-footer--geography { color: #8a0017; }
+.arena-card--geography:hover { background: #fff8f4; }
+
+.geography-game { gap: 1.1rem; }
+.geography-heading { display: grid; justify-items: start; gap: 0.35rem; }
+.geography-heading .hero-badge { margin-block-end: 0.1rem; }
+.geography-heading .section-title { font-size: clamp(1.35rem, 2.8vw, 1.8rem); }
+
+.geography-map-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.85fr);
+  gap: 1rem;
+  align-items: stretch;
+}
+
+.geo-map-card,
+.geo-scout-report {
+  min-inline-size: 0;
+  background: #fff8f4;
+  border: 2px solid #271716;
+  border-radius: var(--radius-md);
+  box-shadow: 3px 3px 0 #271716;
+}
+
+.geo-map-card { padding: clamp(0.7rem, 1.8vw, 1rem); }
+.geo-map-card__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; margin-block-end: 0.65rem; }
+.geo-map-card__heading strong { display: inline-flex; align-items: center; gap: 0.45rem; font-size: 1rem; }
+.geo-map-card__heading span,.geo-map-caption { color: #654c49; font-size: 0.8rem; }
+
+.geo-map-stage {
+  position: relative;
+  min-block-size: 340px;
+  overflow: hidden;
+  border: 1.5px solid #b6cdb1;
+  border-radius: 8px;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(255,255,255,.9), transparent 64%),
+    repeating-linear-gradient(0deg, rgba(0,109,49,.045) 0 1px, transparent 1px 42px),
+    repeating-linear-gradient(90deg, rgba(0,109,49,.045) 0 1px, transparent 1px 42px),
+    #e8f1e5;
+}
+
+.geo-map-art { position: absolute; inset: 3% 2%; inline-size: 96%; block-size: 94%; }
+.geo-map-art path { fill: #c4ddbd; stroke: #8aaa83; stroke-width: 2.5; stroke-linejoin: round; }
+.geo-map-label { position: absolute; color: #5a7754; font-size: clamp(0.48rem, 0.9vw, 0.65rem); font-weight: 900; letter-spacing: 0.07em; pointer-events: none; }
+.geo-map-label--north-america { left: 13%; top: 22%; }
+.geo-map-label--south-america { left: 31%; top: 78%; }
+.geo-map-label--europe { left: 48%; top: 30%; }
+.geo-map-label--africa { left: 50%; top: 63%; }
+.geo-map-label--asia { left: 69%; top: 27%; }
+.geo-map-label--oceania { left: 79%; top: 84%; }
+
+.geo-country-pin {
+  position: absolute;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  max-inline-size: 100px;
+  padding: 0.22rem 0.44rem;
+  transform: translate(-50%, -50%);
+  background: #fff;
+  color: #271716;
+  border: 1.5px solid #271716;
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 #271716;
+  font-size: clamp(0.61rem, 1.05vw, 0.74rem);
+  font-weight: 850;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.geo-country-pin:hover { background: #ffefb3; }
+.geo-country-pin--selected { background: #a10019; color: #fff; box-shadow: 2px 2px 0 #271716; }
+.geo-country-pin--selected:hover { background: #c81e2b; }
+.geo-country-pin:focus-visible { outline: 3px solid #ffb703; outline-offset: 3px; }
+.geo-map-caption { margin: 0.5rem 0 0; }
+
+.geo-scout-report { padding: clamp(0.9rem, 2vw, 1.15rem); display: flex; flex-direction: column; gap: 0.75rem; }
+.geo-scout-report__eyebrow { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.45rem; color: #8a0017; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.06em; }
+.geo-scout-report__eyebrow span:last-child { padding: 0.15rem 0.5rem; background: #d9f4df; color: #005d29; border: 1px solid #271716; border-radius: 999px; }
+.geo-scout-report h3 { margin: 0; color: #271716; font-size: clamp(1.6rem, 2.6vw, 2rem); }
+.geo-report-facts { display: grid; gap: 0.5rem; }
+.geo-report-facts > div { display: flex; justify-content: space-between; gap: 0.75rem; padding-block-end: 0.5rem; border-block-end: 1px solid #d9bfbc; }
+.geo-report-facts span { color: #654c49; font-size: 0.8rem; }
+.geo-report-facts strong { text-align: end; }
+.geo-football-fact { display: grid; gap: 0.25rem; margin: 0; padding: 0.7rem; background: #fff0cb; border: 1.5px solid #8a6200; border-radius: 7px; line-height: 1.4; }
+.geo-mini-definitions { display: grid; gap: 0.42rem; }
+.geo-mini-definitions p { margin: 0; color: #654c49; font-size: 0.82rem; }
+.geo-mini-definitions strong { color: #271716; }
+
+.geo-quiz-invite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.9rem; padding: 1rem; background: #fff0ef; border: 2px solid #271716; border-inline-start: 7px solid #a10019; border-radius: var(--radius-md); }
+.geo-quiz-invite > div { display: grid; gap: 0.2rem; }
+.geo-quiz-invite span { color: #654c49; font-size: 0.88rem; }
+.geo-quiz-invite .btn { flex-shrink: 0; }
+
+.geo-question-box { display: grid; gap: 0.85rem; }
+.geo-question-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; }
+.geo-question-head .icon-btn { min-block-size: 40px; }
+.geo-question-kicker { display: inline-flex; align-items: center; gap: 0.35rem; color: #8a0017; font-size: 0.75rem; font-weight: 900; letter-spacing: 0.06em; }
+.geo-question-box .question-prompt { margin: 0; font-size: clamp(1.15rem, 2.3vw, 1.45rem); }
+.geo-question-box .options-grid { margin-block-start: 0.15rem; }
+.geo-question-box .option-btn { min-block-size: 60px; }
+.geo-teach-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; justify-self: start; min-block-size: 44px; padding: 0.5rem 0.85rem; background: #fff0cb; color: #493735; border: 1.5px solid #8a6200; border-radius: 7px; font-weight: 850; cursor: pointer; }
+.geo-teach-button:hover { background: #ffefb3; }
+
+.geography-feedback { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 0.75rem; padding: 1rem; color: #271716; background: #e8f5ea; border: 2px solid #006d31; border-radius: var(--radius-md); box-shadow: 2px 2px 0 #271716; }
+.geography-feedback--learn { background: #fff0cb; border-color: #8a6200; }
+.geography-feedback__icon { display: grid; place-items: center; inline-size: 42px; block-size: 42px; color: #fff; background: #006d31; border: 2px solid #271716; border-radius: 50%; }
+.geography-feedback--learn .geography-feedback__icon { background: #ffb703; color: #271716; }
+.geography-feedback__copy { display: grid; gap: 0.3rem; }
+.geography-feedback__eyebrow { color: #006d31; font-size: 0.73rem; font-weight: 900; letter-spacing: 0.06em; }
+.geography-feedback--learn .geography-feedback__eyebrow { color: #7b5500; }
+.geography-feedback h3 { margin: 0; font-size: 1.08rem; }
+.geography-feedback p { margin: 0; color: #493735; }
+.geography-feedback__answer { margin-block: 0.12rem !important; font-size: 1.02rem; }
+.geography-feedback__example { padding-block-start: 0.2rem; }
+.geography-feedback .btn { align-self: center; white-space: nowrap; }
+.geo-finish { display: grid; justify-items: start; gap: 0.7rem; }
+.geo-finish .hero-title { color: #271716; }
+.geo-finish .hero-desc { color: #654c49; }
+.geo-finish__actions { display: flex; flex-wrap: wrap; gap: 0.65rem; }
+
+@media (max-width: 760px) {
+  .geography-map-layout { grid-template-columns: 1fr; }
+  .geo-map-stage { min-block-size: 300px; }
+  .geo-country-pin { font-size: 0.65rem; }
+  .geography-feedback { grid-template-columns: auto minmax(0, 1fr); }
+  .geography-feedback .btn { grid-column: 1 / -1; justify-self: stretch; }
+}
+
+@media (max-width: 470px) {
+  .geo-map-stage { min-block-size: 250px; }
+  .geo-country-pin { gap: 0.12rem; padding: 0.18rem 0.32rem; font-size: 0.58rem; }
+  .geo-map-label { font-size: 0.43rem; }
+  .geo-quiz-invite .btn { width: 100%; }
+}

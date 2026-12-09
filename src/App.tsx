@@ -3,6 +3,7 @@ import {
   Award,
   BookOpen,
   FlaskConical,
+  Globe2,
   Lock,
   Shirt,
   Sparkles,
@@ -11,6 +12,7 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { DailyMatchGame } from './components/DailyMatchGame';
+import { GeographyGame } from './components/GeographyGame';
 import { GrammarGame } from './components/english/GrammarGame';
 import { ReadingGame } from './components/english/ReadingGame';
 import { SpellingGame } from './components/english/SpellingGame';
@@ -35,7 +37,7 @@ import {
 
 interface ArenaCardDef {
   route: GameRoute;
-  subject: 'english' | 'science';
+  subject: 'english' | 'geography' | 'science';
   icon: string;
   tag: string;
   title: string;
@@ -127,6 +129,18 @@ const SCIENCE_ARENAS: ArenaCardDef[] = [
     title: 'Pitch-Side Nature Key',
     desc: 'Use a branching classification key to group vertebrates and invertebrates around Striker Park.',
     cta: 'Open Nature Key →',
+  },
+];
+
+const GEOGRAPHY_ARENAS: ArenaCardDef[] = [
+  {
+    route: 'geography-world-cup',
+    subject: 'geography',
+    icon: '🗺️',
+    tag: 'Year 4 Geography',
+    title: 'World Cup Explorers',
+    desc: 'Scout countries, capitals, continents, landmarks and map skills. Ask the coach for a definition and a worked example whenever you need help.',
+    cta: 'Explore the World →',
   },
 ];
 
@@ -338,7 +352,7 @@ export function App() {
                   {equippedStadiumItem.icon} {equippedStadiumItem.name} • Mascot: {equippedMascotItem.icon}{' '}
                   {equippedMascotItem.name}
                 </span>
-                <h2 className="hero-title">Kick Off Year 4 English &amp; Science!</h2>
+                <h2 className="hero-title">Kick Off Year 4 English, Geography &amp; Science!</h2>
                 <p className="hero-desc">
                   Every drill takes just 2–4 minutes. Score goals to earn Match Coins, unlock new football kits, and build your stadium!
                 </p>
@@ -394,6 +408,36 @@ export function App() {
                     <div className="arena-footer">
                       <span>{card.cta}</span>
                       <span>⚽ +10 Coins/Goal</span>
+                    </div>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Year 4 Geography Section */}
+            <div className="section-header" style={{ marginBlockStart: '0.5rem' }}>
+              <h2 className="section-title">
+                <Globe2 size={20} color="#a10019" />
+                World Cup Explorers: Year 4 Geography
+              </h2>
+              <p className="section-sub">Countries, continents, capitals, map skills and physical features</p>
+            </div>
+
+            <div className="arena-grid arena-grid--geography">
+              {GEOGRAPHY_ARENAS.map((card) => (
+                <div key={card.route} className="arena-card-wrap">
+                  <button type="button" className="arena-card arena-card--geography" onClick={() => navigate(card.route)}>
+                    <div>
+                      <div className="arena-card-top">
+                        <div className="arena-icon arena-icon--geography">{card.icon}</div>
+                        <span className="arena-tag">{card.tag}</span>
+                      </div>
+                      <h3 className="arena-title">{card.title}</h3>
+                      <p className="arena-desc">{card.desc}</p>
+                    </div>
+                    <div className="arena-footer arena-footer--geography">
+                      <span>{card.cta}</span>
+                      <span>🗺️ Learn as you play</span>
                     </div>
                   </button>
                 </div>
@@ -479,6 +523,16 @@ export function App() {
         {route === 'english-writing' && (
           <WritingGame
             clubName={player.clubName}
+            soundEnabled={player.soundEnabled}
+            speechEnabled={player.speechEnabled}
+            onRecordAnswer={handleRecordAnswer}
+            onCompleteDrill={handleCompleteDrill}
+            onBack={() => navigate('home')}
+          />
+        )}
+
+        {route === 'geography-world-cup' && (
+          <GeographyGame
             soundEnabled={player.soundEnabled}
             speechEnabled={player.speechEnabled}
             onRecordAnswer={handleRecordAnswer}

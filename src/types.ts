@@ -1,4 +1,4 @@
-export type Subject = 'english' | 'science';
+export type Subject = 'english' | 'geography' | 'science';
 
 export type SkillId =
   // English Year 4 areas
@@ -12,6 +12,7 @@ export type SkillId =
   | 'prefixes-suffixes'
   | 'reading-comprehension'
   | 'writing-composition'
+  | 'geography'
   // Science Year 4 areas
   | 'electricity'
   | 'states-of-matter'
@@ -31,6 +32,7 @@ export type GameRoute =
   | 'science-sound'
   | 'science-animals'
   | 'science-habitats'
+  | 'geography-world-cup'
   | 'locker'
   | 'parent';
 

@@ -136,6 +136,7 @@ export function ParentCorner({
   }
 
   const englishSkills = SKILL_METADATA.filter((s) => s.subject === 'english');
+  const geographySkills = SKILL_METADATA.filter((s) => s.subject === 'geography');
   const scienceSkills = SKILL_METADATA.filter((s) => s.subject === 'science');
 
   return (
@@ -151,7 +152,7 @@ export function ParentCorner({
       <div>
         <h2 className="section-title">📊 UK Year 4 Curriculum Mastery</h2>
         <p className="section-sub">
-          Track accuracy across every Year 4 English and Science area, adjust audio settings, or move saves between your Android tablet and Windows laptop.
+          Track accuracy across Year 4 English, Geography and Science, adjust audio settings, or move saves between your Android tablet and Windows laptop.
         </p>
       </div>
 
@@ -215,6 +216,35 @@ export function ParentCorner({
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                   <strong>{skill.label}</strong>
                   <span style={{ color: 'var(--accent-gold)', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    {stat.attempts > 0 ? `${pct}% (${stat.correct}/${stat.attempts})` : 'Not played yet'}
+                  </span>
+                </div>
+                <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  {skill.shortDesc}
+                </p>
+                <div className="skill-bar-track">
+                  <div className="skill-bar-fill" style={{ inlineSize: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Geography Mastery */}
+      <div>
+        <h3 className="section-title" style={{ fontSize: '1.08rem', marginBlockEnd: '0.55rem' }}>
+          🗺️ Year 4 Geography
+        </h3>
+        <div className="skill-progress-list">
+          {geographySkills.map((skill) => {
+            const stat = player.skills[skill.id];
+            const pct = stat.attempts > 0 ? Math.round((stat.correct / stat.attempts) * 100) : 0;
+            return (
+              <div key={skill.id} className="skill-stat-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <strong>{skill.label}</strong>
+                  <span style={{ color: 'var(--accent-coral)', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {stat.attempts > 0 ? `${pct}% (${stat.correct}/${stat.attempts})` : 'Not played yet'}
                   </span>
                 </div>

@@ -64,6 +64,12 @@ export const SKILL_METADATA: SkillMeta[] = [
     shortDesc: 'Guided match reports & editing punctuation/spelling slips',
   },
   {
+    id: 'geography',
+    subject: 'geography',
+    label: 'World Cup Geography',
+    shortDesc: 'Capitals, continents, map features and physical geography concepts',
+  },
+  {
     id: 'electricity',
     subject: 'science',
     label: 'Electricity & Circuits',
@@ -107,6 +113,7 @@ export function createEmptySkills(): Record<SkillId, { attempts: number; correct
     'prefixes-suffixes': { attempts: 0, correct: 0 },
     'reading-comprehension': { attempts: 0, correct: 0 },
     'writing-composition': { attempts: 0, correct: 0 },
+    geography: { attempts: 0, correct: 0 },
     electricity: { attempts: 0, correct: 0 },
     'states-of-matter': { attempts: 0, correct: 0 },
     sound: { attempts: 0, correct: 0 },
