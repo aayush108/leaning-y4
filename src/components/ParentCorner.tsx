@@ -136,6 +136,7 @@ export function ParentCorner({
   }
 
   const englishSkills = SKILL_METADATA.filter((s) => s.subject === 'english');
+  const mathsSkills = SKILL_METADATA.filter((s) => s.subject === 'maths');
   const geographySkills = SKILL_METADATA.filter((s) => s.subject === 'geography');
   const scienceSkills = SKILL_METADATA.filter((s) => s.subject === 'science');
 
@@ -216,6 +217,35 @@ export function ParentCorner({
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
                   <strong>{skill.label}</strong>
                   <span style={{ color: 'var(--accent-gold)', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                    {stat.attempts > 0 ? `${pct}% (${stat.correct}/${stat.attempts})` : 'Not played yet'}
+                  </span>
+                </div>
+                <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                  {skill.shortDesc}
+                </p>
+                <div className="skill-bar-track">
+                  <div className="skill-bar-fill" style={{ inlineSize: `${pct}%` }} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Maths Mastery */}
+      <div>
+        <h3 className="section-title" style={{ fontSize: '1.08rem', marginBlockEnd: '0.55rem' }}>
+          🔢 Year 4 Maths
+        </h3>
+        <div className="skill-progress-list">
+          {mathsSkills.map((skill) => {
+            const stat = player.skills[skill.id];
+            const pct = stat.attempts > 0 ? Math.round((stat.correct / stat.attempts) * 100) : 0;
+            return (
+              <div key={skill.id} className="skill-stat-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
+                  <strong>{skill.label}</strong>
+                  <span style={{ color: 'var(--accent-coral)', fontWeight: 800, whiteSpace: 'nowrap', flexShrink: 0 }}>
                     {stat.attempts > 0 ? `${pct}% (${stat.correct}/${stat.attempts})` : 'Not played yet'}
                   </span>
                 </div>

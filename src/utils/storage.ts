@@ -70,6 +70,12 @@ export const SKILL_METADATA: SkillMeta[] = [
     shortDesc: 'Capitals, continents, map features and physical geography concepts',
   },
   {
+    id: 'maths',
+    subject: 'maths',
+    label: 'Year 4 Maths',
+    shortDesc: 'Place value, fractions, decimals, measure, shape, money, time & times tables',
+  },
+  {
     id: 'electricity',
     subject: 'science',
     label: 'Electricity & Circuits',
@@ -114,6 +120,7 @@ export function createEmptySkills(): Record<SkillId, { attempts: number; correct
     'reading-comprehension': { attempts: 0, correct: 0 },
     'writing-composition': { attempts: 0, correct: 0 },
     geography: { attempts: 0, correct: 0 },
+    maths: { attempts: 0, correct: 0 },
     electricity: { attempts: 0, correct: 0 },
     'states-of-matter': { attempts: 0, correct: 0 },
     sound: { attempts: 0, correct: 0 },
@@ -125,7 +132,7 @@ export function createEmptySkills(): Record<SkillId, { attempts: number; correct
 export function createInitialState(): PlayerState {
   return {
     version: 1,
-    playerName: 'Striker #9',
+    playerName: 'Player 1',
     clubName: 'Striker United FC',
     kitColor: '#16a34a',
     crestEmoji: '⚽',
@@ -140,6 +147,8 @@ export function createInitialState(): PlayerState {
     equippedMascot: 'mascot-fox',
     equippedStadium: 'stadium-training',
     badges: [],
+    collectedFacts: [],
+    sprintBest: null,
     soundEnabled: true,
     speechEnabled: true,
     parentPin: '1234',
@@ -147,32 +156,112 @@ export function createInitialState(): PlayerState {
   };
 }
 
-export function loadPlayerState(): PlayerState {
+export interface PlayerProfile {
+  id: string;
+  name: string;
+  avatar: string;
+}
+
+const PROFILES_KEY = 'striker_academy_y4_profiles_v2';
+const profileKey = (id: string) => `striker_academy_y4_profile_${id}`;
+
+function readState(raw: string | null): PlayerState | null {
+  if (!raw) return null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialState();
     const parsed = JSON.parse(raw) as Partial<PlayerState>;
     const defaults = createInitialState();
     return {
       ...defaults,
       ...parsed,
-      skills: {
-        ...defaults.skills,
-        ...(parsed.skills ?? {}),
-      },
+      skills: { ...defaults.skills, ...(parsed.skills ?? {}) },
       unlockedItems: Array.isArray(parsed.unlockedItems)
         ? Array.from(new Set([...defaults.unlockedItems, ...parsed.unlockedItems]))
         : defaults.unlockedItems,
       badges: Array.isArray(parsed.badges) ? parsed.badges : [],
+      collectedFacts: Array.isArray(parsed.collectedFacts) ? parsed.collectedFacts : [],
     };
+  } catch {
+    return null;
+  }
+}
+
+export function loadProfiles(): PlayerProfile[] {
+  try {
+    const raw = localStorage.getItem(PROFILES_KEY);
+    if (raw) {
+      const list = JSON.parse(raw) as PlayerProfile[];
+      if (Array.isArray(list)) return list;
+    }
+    // Migrate a save from the original single-player version
+    const legacy = readState(localStorage.getItem(STORAGE_KEY));
+    if (legacy) {
+      const id = 'p-legacy';
+      const profile: PlayerProfile = {
+        id,
+        name: legacy.playerName && legacy.playerName !== 'Striker #9' ? legacy.playerName : 'Player 1',
+        avatar: legacy.crestEmoji || '⚽',
+      };
+      localStorage.setItem(profileKey(id), JSON.stringify({ ...legacy, playerName: profile.name }));
+      localStorage.setItem(PROFILES_KEY, JSON.stringify([profile]));
+      return [profile];
+    }
+  } catch {
+    // storage unavailable
+  }
+  return [];
+}
+
+function saveProfiles(list: PlayerProfile[]): void {
+  try {
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+}
+
+export function createProfile(name: string, avatar: string): { profile: PlayerProfile; state: PlayerState } {
+  const profile: PlayerProfile = {
+    id: `p-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    name: name.trim().slice(0, 20) || 'Player',
+    avatar,
+  };
+  const state = { ...createInitialState(), playerName: profile.name, crestEmoji: avatar };
+  saveProfiles([...loadProfiles(), profile]);
+  try {
+    localStorage.setItem(profileKey(profile.id), JSON.stringify(state));
+  } catch {
+    // ignore
+  }
+  return { profile, state };
+}
+
+export function deleteProfile(id: string): void {
+  saveProfiles(loadProfiles().filter((p) => p.id !== id));
+  try {
+    localStorage.removeItem(profileKey(id));
+  } catch {
+    // ignore
+  }
+}
+
+export function loadPlayerState(id: string): PlayerState {
+  try {
+    return readState(localStorage.getItem(profileKey(id))) ?? createInitialState();
   } catch {
     return createInitialState();
   }
 }
 
-export function savePlayerState(state: PlayerState): void {
+export function savePlayerState(id: string, state: PlayerState): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(profileKey(id), JSON.stringify(state));
+    // keep the profile card (name / avatar) in sync with the save
+    const list = loadProfiles();
+    const i = list.findIndex((p) => p.id === id);
+    if (i >= 0 && (list[i].name !== state.playerName || list[i].avatar !== state.crestEmoji)) {
+      list[i] = { ...list[i], name: state.playerName, avatar: state.crestEmoji };
+      saveProfiles(list);
+    }
   } catch {
     // Ignore storage quota errors in restricted browsing modes
   }

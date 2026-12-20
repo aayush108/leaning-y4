@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import '@fontsource-variable/fredoka';
 import './styles/app.css';
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {

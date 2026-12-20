@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Sparkles, Trophy } from 'lucide-react';
 import { GRAMMAR_QUESTIONS } from '../data/englishData';
+import { GEOGRAPHY_QUESTIONS } from '../data/geographyData';
+import { MATHS_QUESTIONS } from '../data/mathsData';
 import { ANIMALS_QUIZ, ELECTRICITY_QUIZ, MATTER_QUIZ, SOUND_QUIZ } from '../data/scienceData';
 import type { SkillId } from '../types';
 import { playTone } from '../utils/audio';
@@ -34,7 +36,9 @@ export function DailyMatchGame({
     const mcGrammar = GRAMMAR_QUESTIONS.filter((q) => q.mode === 'multiple-choice' && q.options);
     const gPick = [...mcGrammar].sort(() => Math.random() - 0.5).slice(0, 2);
     const sPool = [...ELECTRICITY_QUIZ, ...MATTER_QUIZ, ...SOUND_QUIZ, ...ANIMALS_QUIZ];
-    const sPick = [...sPool].sort(() => Math.random() - 0.5).slice(0, 2);
+    const sPick = [...sPool].sort(() => Math.random() - 0.5).slice(0, 1);
+    const mPick = [...MATHS_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 2);
+    const geoPick = [...GEOGRAPHY_QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 1);
 
     return [
       ...gPick.map((g) => ({
@@ -45,6 +49,24 @@ export function DailyMatchGame({
         options: g.options!,
         correctIndex: g.correctIndex!,
         tip: g.coachTip,
+      })),
+      ...mPick.map((m) => ({
+        id: m.id,
+        subjectLabel: 'Year 4 Maths',
+        skill: 'maths' as SkillId,
+        question: m.question,
+        options: m.options,
+        correctIndex: m.correctIndex,
+        tip: m.tip,
+      })),
+      ...geoPick.map((g) => ({
+        id: g.id,
+        subjectLabel: 'Year 4 Geography',
+        skill: 'geography' as SkillId,
+        question: g.question,
+        options: g.options,
+        correctIndex: g.correctIndex,
+        tip: g.explanation,
       })),
       ...sPick.map((s) => ({
         id: s.id,
@@ -110,11 +132,11 @@ export function DailyMatchGame({
       </div>
 
       <div>
-        <h2 className="section-title">🏆 Daily Cup Match (English + Science Mix)</h2>
+        <h2 className="section-title">🏆 Daily Cup Match (All-Subject Mix)</h2>
         <p className="section-sub">
           {alreadyDoneToday
             ? 'You already claimed today’s +35 Coin bonus — replay anytime for extra XP!'
-            : 'Finish all 4 matchday questions to claim a +35 Match Coin daily bonus!'}
+            : 'Finish all 6 matchday questions to claim a +35 Match Coin daily bonus!'}
         </p>
       </div>
 

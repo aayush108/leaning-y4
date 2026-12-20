@@ -1,4 +1,4 @@
-const CACHE_NAME = 'striker-academy-y4-v3';
+const CACHE_NAME = 'striker-academy-y4-v4';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

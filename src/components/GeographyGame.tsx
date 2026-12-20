@@ -79,7 +79,7 @@ export function GeographyGame({
   const handleNext = () => {
     if (index + 1 >= questions.length) {
       setFinished(true);
-      onCompleteDrill([]);
+      onCompleteDrill(goals >= questions.length ? ['world-traveller', 'perfect-round'] : ['world-traveller']);
       playTone('whistle', soundEnabled);
       return;
     }
