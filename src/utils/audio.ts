@@ -1,6 +1,6 @@
 let audioCtx: AudioContext | null = null;
 
-function getAudioContext(): AudioContext | null {
+export function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
@@ -13,12 +13,82 @@ function getAudioContext(): AudioContext | null {
   return audioCtx;
 }
 
-export function playTone(type: 'goal' | 'kick' | 'whistle' | 'save' | 'coin', enabled: boolean): void {
+/** Lets the music engine lower its volume while a jingle or spoken text is playing. */
+let duckHook: ((ms: number) => void) | null = null;
+export function setDuckHook(fn: ((ms: number) => void) | null): void {
+  duckHook = fn;
+}
+
+export type ToneType =
+  | 'goal'
+  | 'kick'
+  | 'whistle'
+  | 'save'
+  | 'coin'
+  | 'badge'
+  | 'levelup'
+  | 'fact'
+  | 'unlock';
+
+/** One soft musical note: a short envelope so it never clicks. */
+function note(ctx: AudioContext, freq: number, start: number, dur: number, type: OscillatorType, vol: number): void {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, start);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(start);
+  osc.stop(start + dur + 0.02);
+}
+
+export function playTone(type: ToneType, enabled: boolean, delaySec = 0): void {
   if (!enabled) return;
   const ctx = getAudioContext();
   if (!ctx) return;
 
-  const now = ctx.currentTime;
+  const now = ctx.currentTime + delaySec;
+
+  // Reward jingles
+  if (type === 'badge') {
+    // sparkly rising arpeggio: C5 E5 G5 C6 E6
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      note(ctx, f, now + i * 0.085, 0.4, 'triangle', 0.16);
+      note(ctx, f * 2, now + i * 0.085, 0.25, 'sine', 0.05);
+    });
+    duckHook?.(1300 + delaySec * 1000);
+    return;
+  }
+
+  if (type === 'levelup') {
+    // fanfare: three quick notes, a held note, then a bright chord
+    [392, 392, 392].forEach((f, i) => note(ctx, f, now + i * 0.13, 0.16, 'square', 0.1));
+    note(ctx, 523.25, now + 0.42, 0.45, 'square', 0.1);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f) => note(ctx, f, now + 0.9, 0.9, 'triangle', 0.14));
+    duckHook?.(2200 + delaySec * 1000);
+    return;
+  }
+
+  if (type === 'fact') {
+    // glassy "ta-da" chime
+    [1318.5, 1568, 1975.5, 2637].forEach((f, i) => {
+      note(ctx, f, now + i * 0.1, 0.7, 'sine', 0.1);
+      note(ctx, f * 2.01, now + i * 0.1, 0.35, 'sine', 0.025);
+    });
+    duckHook?.(1400 + delaySec * 1000);
+    return;
+  }
+
+  if (type === 'unlock') {
+    // cha-ching: quick coins then a sparkle
+    [988, 1319, 1319].forEach((f, i) => note(ctx, f, now + i * 0.07, 0.18, 'square', 0.07));
+    [1568, 1976, 2349].forEach((f, i) => note(ctx, f, now + 0.28 + i * 0.07, 0.4, 'triangle', 0.1));
+    duckHook?.(1000 + delaySec * 1000);
+    return;
+  }
 
   if (type === 'kick') {
     const osc = ctx.createOscillator();
@@ -124,6 +194,7 @@ export function speakText(text: string, enabled: boolean, rate = 0.94): void {
   if (!enabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
   try {
     window.speechSynthesis.cancel();
+    duckHook?.(5000);
     const utterance = new SpeechSynthesisUtterance(text);
     const voices = window.speechSynthesis.getVoices();
     const ukVoice = voices.find((v) => v.lang.toLowerCase().startsWith('en-gb')) ?? voices.find((v) => v.lang.toLowerCase().startsWith('en'));

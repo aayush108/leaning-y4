@@ -66,6 +66,7 @@ export interface PlayerState {
   collectedFacts: string[];
   sprintBest: number | null;
   soundEnabled: boolean;
+  musicEnabled: boolean;
   speechEnabled: boolean;
   parentPin: string;
   skills: Record<SkillId, SkillProgress>;

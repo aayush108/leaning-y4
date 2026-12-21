@@ -150,6 +150,7 @@ export function createInitialState(): PlayerState {
     collectedFacts: [],
     sprintBest: null,
     soundEnabled: true,
+    musicEnabled: true,
     speechEnabled: true,
     parentPin: '1234',
     skills: createEmptySkills(),
