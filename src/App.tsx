@@ -7,6 +7,7 @@ import {
   Globe2,
   Lightbulb,
   Lock,
+  Music,
   Shirt,
   Sparkles,
   Trophy,
@@ -20,6 +21,7 @@ import { FactsBook } from './components/FactsBook';
 import { MathsQuiz } from './components/MathsQuiz';
 import { MathsSprint } from './components/MathsSprint';
 import { WelcomeScreen } from './components/WelcomeScreen';
+import { LevelUpOverlay } from './components/LevelUpOverlay';
 import { FUN_FACTS, type FunFact } from './data/funFacts';
 import { DailyMatchGame } from './components/DailyMatchGame';
 import { GeographyGame } from './components/GeographyGame';
@@ -36,7 +38,9 @@ import { MatterLab } from './components/science/MatterLab';
 import { SoundLab } from './components/science/SoundLab';
 import { BADGE_DEFS, getAutoBadges, REWARD_ITEMS } from './data/rewardsData';
 import type { GameRoute, PlayerState, RewardItem, SkillId } from './types';
-import { stopSpeaking } from './utils/audio';
+import { playTone, stopSpeaking, type ToneType } from './utils/audio';
+import { startMusic, stopMusic } from './utils/music';
+import { usePulse } from './utils/usePulse';
 import {
   createInitialState,
   createProfile,
@@ -239,11 +243,26 @@ function GameApp({
   const [cheer, setCheer] = useState<{ text: string; key: number } | null>(null);
   const [confettiKey, setConfettiKey] = useState(0);
   const [pendingFact, setPendingFact] = useState<FunFact | null>(null);
+  const [levelUp, setLevelUp] = useState<{ level: number; title: string } | null>(null);
+  const jingleBusyUntil = useRef(0);
 
   useEffect(() => {
     savePlayerState(profileId, player);
     document.documentElement.style.setProperty('--club-kit', player.kitColor);
   }, [player, profileId]);
+
+  // Background music follows the player's setting and stops when they leave the game
+  useEffect(() => {
+    if (player.musicEnabled) startMusic();
+    else stopMusic();
+    return () => stopMusic();
+  }, [player.musicEnabled]);
+
+  useEffect(() => {
+    if (!toastBadge) return;
+    const t = window.setTimeout(() => setToastBadge(null), 5000);
+    return () => window.clearTimeout(t);
+  }, [toastBadge]);
 
   useEffect(() => {
     if (!cheer) return;
@@ -253,6 +272,15 @@ function GameApp({
 
   const showCheer = (text: string) => setCheer({ text, key: Date.now() });
   const burst = () => setConfettiKey((k) => k + 1);
+
+  /** Reward jingles queue up one after another so they never talk over each other. */
+  const rewardSound = (type: ToneType, lengthSec: number) => {
+    if (!playerRef.current.soundEnabled) return;
+    const now = performance.now() / 1000;
+    const delay = Math.max(0.15, jingleBusyUntil.current - now);
+    jingleBusyUntil.current = now + delay + lengthSec;
+    playTone(type, true, delay);
+  };
 
   /**
    * Every change to the player goes through here, so badges, level-ups and
@@ -269,15 +297,18 @@ function GameApp({
     playerRef.current = next;
     setPlayer(next);
 
+    const leveledUp = nextLevel.level > prevLevel.level;
     if (fresh.length) {
       const def = BADGE_DEFS.find((b) => b.id === fresh[fresh.length - 1]);
       if (def) {
         setToastBadge(`${def.icon} Badge unlocked: ${def.name}!${fresh.length > 1 ? ` (+${fresh.length - 1} more!)` : ''}`);
       }
       burst();
+      if (!leveledUp) rewardSound('badge', 0.9);
     }
-    if (nextLevel.level > prevLevel.level) {
-      setToastBadge(`🎉 LEVEL UP! You are now a ${nextLevel.title}!`);
+    if (leveledUp) {
+      setLevelUp({ level: nextLevel.level, title: nextLevel.title });
+      rewardSound('levelup', 2.0);
       burst();
     }
   };
@@ -292,6 +323,8 @@ function GameApp({
   const todayKey = getTodayKey();
   const dailyDoneToday = player.dailyCompletedDate === todayKey;
   const name = player.playerName;
+  const coinBump = usePulse(player.coins);
+  const goalBump = usePulse(player.goals);
   const factOfTheDay = useMemo(() => FUN_FACTS[Math.floor(Date.now() / 86_400_000) % FUN_FACTS.length], []);
 
   const equippedMascotItem =
@@ -335,6 +368,7 @@ function GameApp({
     const fact = unseen[Math.floor(Math.random() * unseen.length)];
     commit((p) => ({ ...p, collectedFacts: [...p.collectedFacts, fact.id] }));
     setPendingFact(fact);
+    rewardSound('fact', 1.0);
   };
 
   const handleCompleteDrill = (badgeIds: string[]) => {
@@ -365,6 +399,11 @@ function GameApp({
   };
 
   const handleUnlockItem = (item: RewardItem) => {
+    const before = playerRef.current;
+    if (!before.unlockedItems.includes(item.id) && before.coins >= item.cost) {
+      rewardSound('unlock', 0.8);
+      burst();
+    }
     commit((prev) => {
       if (prev.unlockedItems.includes(item.id) || prev.coins < item.cost) return prev;
       const updated: PlayerState = {
@@ -398,6 +437,15 @@ function GameApp({
           {cheer.text}
         </div>
       )}
+      {levelUp && (
+        <LevelUpOverlay
+          name={name}
+          level={levelUp.level}
+          title={levelUp.title}
+          avatar={player.crestEmoji}
+          onClose={() => setLevelUp(null)}
+        />
+      )}
       {pendingFact && (
         <FactPopup
           fact={pendingFact}
@@ -430,10 +478,10 @@ function GameApp({
         </div>
 
         <div className="hud-pills">
-          <span className="hud-pill hud-pill--mint" title="Career Goals">
+          <span key={`g${goalBump}`} className={`hud-pill hud-pill--mint ${goalBump ? 'pill-bump' : ''}`} title="Career Goals">
             ⚽ {player.goals}
           </span>
-          <span className="hud-pill hud-pill--gold" title="Match Coins">
+          <span key={`c${coinBump}`} className={`hud-pill hud-pill--gold ${coinBump ? 'pill-bump pill-bump--coin' : ''}`} title="Match Coins">
             🪙 {player.coins}
           </span>
           <span className="hud-pill" title="Current Pass Streak">
@@ -447,6 +495,22 @@ function GameApp({
             onClick={() => commit((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
           >
             {player.soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
+          </button>
+
+          <button
+            type="button"
+            className={`icon-btn ${player.musicEnabled ? 'icon-btn--on' : ''}`}
+            aria-label={player.musicEnabled ? 'Turn music off' : 'Turn music on'}
+            aria-pressed={player.musicEnabled}
+            title={player.musicEnabled ? 'Music on' : 'Music off'}
+            onClick={() => commit((p) => ({ ...p, musicEnabled: !p.musicEnabled }))}
+          >
+            <Music size={18} />
+            <span className={player.musicEnabled ? 'music-bars' : 'music-bars music-bars--off'} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
           </button>
 
           <button type="button" className="icon-btn" onClick={() => navigate('locker')}>
@@ -468,12 +532,13 @@ function GameApp({
 
       <main className="main-stage">
         {toastBadge && (
-          <div className="coach-banner coach-banner--goal goal-pop" role="status" aria-live="polite">
+          <div className="badge-toast" role="status" aria-live="polite">
+            <span className="badge-toast-shine" aria-hidden="true" />
             <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
-              <Award size={18} />
+              <Award size={20} />
               {toastBadge}
             </strong>
-            <button type="button" className="btn btn--ghost" onClick={() => setToastBadge(null)}>
+            <button type="button" className="btn btn--gold" onClick={() => setToastBadge(null)}>
               Nice!
             </button>
           </div>
@@ -509,7 +574,7 @@ function GameApp({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                <button type="button" className="btn btn--gold" onClick={() => navigate('daily')}>
+                <button type="button" className={`btn btn--gold ${dailyDoneToday ? '' : 'btn--glow'}`} onClick={() => navigate('daily')}>
                   <Trophy size={19} />
                   {dailyDoneToday ? 'Replay Daily Cup Match' : 'Daily Cup (+35 Coins!)'}
                 </button>
