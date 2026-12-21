@@ -1,16 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
+  Calculator,
   FlaskConical,
   Globe2,
+  Lightbulb,
   Lock,
   Shirt,
   Sparkles,
   Trophy,
+  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { Confetti } from './components/Confetti';
+import { FactPopup } from './components/FactPopup';
+import { FactsBook } from './components/FactsBook';
+import { MathsQuiz } from './components/MathsQuiz';
+import { MathsSprint } from './components/MathsSprint';
+import { WelcomeScreen } from './components/WelcomeScreen';
+import { FUN_FACTS, type FunFact } from './data/funFacts';
 import { DailyMatchGame } from './components/DailyMatchGame';
 import { GeographyGame } from './components/GeographyGame';
 import { GrammarGame } from './components/english/GrammarGame';
@@ -24,20 +34,24 @@ import { ElectricityLab } from './components/science/ElectricityLab';
 import { HabitatsLab } from './components/science/HabitatsLab';
 import { MatterLab } from './components/science/MatterLab';
 import { SoundLab } from './components/science/SoundLab';
-import { BADGE_DEFS, REWARD_ITEMS } from './data/rewardsData';
+import { BADGE_DEFS, getAutoBadges, REWARD_ITEMS } from './data/rewardsData';
 import type { GameRoute, PlayerState, RewardItem, SkillId } from './types';
 import { stopSpeaking } from './utils/audio';
 import {
   createInitialState,
+  createProfile,
+  deleteProfile,
   getLevelInfo,
   getTodayKey,
   loadPlayerState,
+  loadProfiles,
   savePlayerState,
+  type PlayerProfile,
 } from './utils/storage';
 
 interface ArenaCardDef {
   route: GameRoute;
-  subject: 'english' | 'geography' | 'science';
+  subject: 'english' | 'maths' | 'geography' | 'science';
   icon: string;
   tag: string;
   title: string;
@@ -81,6 +95,27 @@ const ENGLISH_ARENAS: ArenaCardDef[] = [
     title: 'Press Box Chronicle',
     desc: 'Build thrilling match reports with fronted adverbials, expanded noun phrases, dialogue, and proof-read checks.',
     cta: 'Write Match Report →',
+  },
+];
+
+const MATHS_ARENAS: ArenaCardDef[] = [
+  {
+    route: 'maths-quiz',
+    subject: 'maths',
+    icon: '🔢',
+    tag: 'Number & Problem Solving',
+    title: 'Maths Match Day',
+    desc: 'Fractions, decimals, shapes, money, time and more. Pick a topic and score goals with your brain!',
+    cta: 'Kick Off Maths →',
+  },
+  {
+    route: 'maths-sprint',
+    subject: 'maths',
+    icon: '⚡',
+    tag: 'Times Tables',
+    title: 'Times Table Penalty Shootout',
+    desc: 'Race the clock with quick-fire multiplication and division. Beat your best time for a clean sheet!',
+    cta: 'Take a Penalty →',
   },
 ];
 
@@ -145,14 +180,107 @@ const GEOGRAPHY_ARENAS: ArenaCardDef[] = [
 ];
 
 export function App() {
-  const [player, setPlayer] = useState<PlayerState>(() => loadPlayerState());
+  const [profiles, setProfiles] = useState<PlayerProfile[]>(() => loadProfiles());
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [initial, setInitial] = useState<PlayerState | null>(null);
+
+  const startPlaying = (id: string, state?: PlayerState) => {
+    setInitial(state ?? loadPlayerState(id));
+    setActiveId(id);
+  };
+
+  if (!activeId || !initial) {
+    return (
+      <WelcomeScreen
+        profiles={profiles}
+        onPick={(id) => startPlaying(id)}
+        onCreate={(name, avatar) => {
+          const { profile, state } = createProfile(name, avatar);
+          setProfiles(loadProfiles());
+          startPlaying(profile.id, state);
+        }}
+        onDelete={(id) => {
+          deleteProfile(id);
+          setProfiles(loadProfiles());
+        }}
+      />
+    );
+  }
+
+  return (
+    <GameApp
+      key={activeId}
+      profileId={activeId}
+      initial={initial}
+      onSwitchPlayer={() => {
+        setProfiles(loadProfiles());
+        setActiveId(null);
+        setInitial(null);
+      }}
+    />
+  );
+}
+
+const CHEERS = ['GOAL!', 'Brilliant!', 'What a strike!', 'Nailed it!', 'Superstar!', 'Top corner!', 'Wonderful!', 'Yes!'];
+
+function GameApp({
+  profileId,
+  initial,
+  onSwitchPlayer,
+}: {
+  profileId: string;
+  initial: PlayerState;
+  onSwitchPlayer: () => void;
+}) {
+  const [player, setPlayer] = useState<PlayerState>(initial);
+  const playerRef = useRef<PlayerState>(initial);
   const [route, setRoute] = useState<GameRoute>('home');
   const [toastBadge, setToastBadge] = useState<string | null>(null);
+  const [cheer, setCheer] = useState<{ text: string; key: number } | null>(null);
+  const [confettiKey, setConfettiKey] = useState(0);
+  const [pendingFact, setPendingFact] = useState<FunFact | null>(null);
 
   useEffect(() => {
-    savePlayerState(player);
+    savePlayerState(profileId, player);
     document.documentElement.style.setProperty('--club-kit', player.kitColor);
-  }, [player]);
+  }, [player, profileId]);
+
+  useEffect(() => {
+    if (!cheer) return;
+    const t = window.setTimeout(() => setCheer(null), 1500);
+    return () => window.clearTimeout(t);
+  }, [cheer]);
+
+  const showCheer = (text: string) => setCheer({ text, key: Date.now() });
+  const burst = () => setConfettiKey((k) => k + 1);
+
+  /**
+   * Every change to the player goes through here, so badges, level-ups and
+   * celebrations are worked out in exactly one place.
+   */
+  const commit = (fn: (p: PlayerState) => PlayerState) => {
+    const prev = playerRef.current;
+    let next = fn(prev);
+    const prevLevel = getLevelInfo(prev.xp);
+    const nextLevel = getLevelInfo(next.xp);
+    const auto = getAutoBadges(next, nextLevel.level).filter((b) => !next.badges.includes(b));
+    if (auto.length) next = { ...next, badges: [...next.badges, ...auto] };
+    const fresh = next.badges.filter((b) => !prev.badges.includes(b));
+    playerRef.current = next;
+    setPlayer(next);
+
+    if (fresh.length) {
+      const def = BADGE_DEFS.find((b) => b.id === fresh[fresh.length - 1]);
+      if (def) {
+        setToastBadge(`${def.icon} Badge unlocked: ${def.name}!${fresh.length > 1 ? ` (+${fresh.length - 1} more!)` : ''}`);
+      }
+      burst();
+    }
+    if (nextLevel.level > prevLevel.level) {
+      setToastBadge(`🎉 LEVEL UP! You are now a ${nextLevel.title}!`);
+      burst();
+    }
+  };
 
   const navigate = (nextRoute: GameRoute) => {
     stopSpeaking();
@@ -163,6 +291,8 @@ export function App() {
   const levelInfo = getLevelInfo(player.xp);
   const todayKey = getTodayKey();
   const dailyDoneToday = player.dailyCompletedDate === todayKey;
+  const name = player.playerName;
+  const factOfTheDay = useMemo(() => FUN_FACTS[Math.floor(Date.now() / 86_400_000) % FUN_FACTS.length], []);
 
   const equippedMascotItem =
     REWARD_ITEMS.find((r) => r.id === player.equippedMascot) ?? REWARD_ITEMS.find((r) => r.id === 'mascot-fox')!;
@@ -170,40 +300,18 @@ export function App() {
     REWARD_ITEMS.find((r) => r.id === player.equippedStadium) ?? REWARD_ITEMS.find((r) => r.id === 'stadium-training')!;
 
   const handleRecordAnswer = (skill: SkillId, isCorrect: boolean, coins: number, xp: number) => {
-    setPlayer((prev) => {
-      const nextGoals = prev.goals + (isCorrect ? 1 : 0);
-      const nextStreak = isCorrect ? prev.streak + 1 : 0;
-      const nextBestStreak = Math.max(prev.bestStreak, nextStreak);
-      const nextBadges = [...prev.badges];
-      let newlyEarned: string | null = null;
-
-      const grantBadge = (id: string) => {
-        if (!nextBadges.includes(id)) {
-          nextBadges.push(id);
-          newlyEarned = id;
-        }
-      };
-
-      if (nextGoals >= 1) grantBadge('first-goal');
-      if (nextStreak >= 3) grantBadge('hat-trick');
-      if (nextGoals >= 10) grantBadge('ten-goals');
-
-      if (newlyEarned) {
-        const def = BADGE_DEFS.find((b) => b.id === newlyEarned);
-        if (def) setToastBadge(`${def.icon} Badge Unlocked: ${def.name}!`);
-      }
-
-      const prevSkill = prev.skills[skill];
+    const nextStreak = isCorrect ? playerRef.current.streak + 1 : 0;
+    commit((p) => {
+      const prevSkill = p.skills[skill];
       return {
-        ...prev,
-        xp: prev.xp + xp,
-        coins: prev.coins + coins,
-        goals: nextGoals,
+        ...p,
+        xp: p.xp + xp,
+        coins: p.coins + coins,
+        goals: p.goals + (isCorrect ? 1 : 0),
         streak: nextStreak,
-        bestStreak: nextBestStreak,
-        badges: nextBadges,
+        bestStreak: Math.max(p.bestStreak, nextStreak),
         skills: {
-          ...prev.skills,
+          ...p.skills,
           [skill]: {
             attempts: prevSkill.attempts + 1,
             correct: prevSkill.correct + (isCorrect ? 1 : 0),
@@ -211,45 +319,53 @@ export function App() {
         },
       };
     });
+    if (isCorrect) {
+      if (nextStreak === 3 || nextStreak === 5 || nextStreak === 10) {
+        showCheer(`🔥 ${nextStreak} in a row, ${name}!`);
+      } else {
+        showCheer(`${CHEERS[Math.floor(Math.random() * CHEERS.length)]} +${coins} 🪙`);
+      }
+    }
+  };
+
+  const awardFact = () => {
+    const have = new Set(playerRef.current.collectedFacts);
+    const unseen = FUN_FACTS.filter((f) => !have.has(f.id));
+    if (unseen.length === 0) return;
+    const fact = unseen[Math.floor(Math.random() * unseen.length)];
+    commit((p) => ({ ...p, collectedFacts: [...p.collectedFacts, fact.id] }));
+    setPendingFact(fact);
   };
 
   const handleCompleteDrill = (badgeIds: string[]) => {
-    setPlayer((prev) => {
-      const nextBadges = [...prev.badges];
-      let latestBadge: string | null = null;
-      for (const id of badgeIds) {
-        if (!nextBadges.includes(id)) {
-          nextBadges.push(id);
-          latestBadge = id;
-        }
-      }
-      if (latestBadge) {
-        const def = BADGE_DEFS.find((b) => b.id === latestBadge);
-        if (def) setToastBadge(`${def.icon} Badge Unlocked: ${def.name}!`);
-      }
-      return {
-        ...prev,
-        missionsCompleted: prev.missionsCompleted + 1,
-        badges: nextBadges,
-      };
-    });
+    commit((p) => ({
+      ...p,
+      coins: p.coins + 15,
+      xp: p.xp + 25,
+      missionsCompleted: p.missionsCompleted + 1,
+      badges: Array.from(new Set([...p.badges, ...badgeIds])),
+    }));
+    burst();
+    awardFact();
   };
 
   const handleFinishDaily = () => {
-    setPlayer((prev) => {
-      const bonus = prev.dailyCompletedDate === todayKey ? 0 : 35;
+    commit((p) => {
+      const bonus = p.dailyCompletedDate === todayKey ? 0 : 35;
       return {
-        ...prev,
-        coins: prev.coins + bonus,
-        xp: prev.xp + (bonus > 0 ? 40 : 10),
+        ...p,
+        coins: p.coins + bonus,
+        xp: p.xp + (bonus > 0 ? 40 : 10),
         dailyCompletedDate: todayKey,
-        missionsCompleted: prev.missionsCompleted + 1,
+        missionsCompleted: p.missionsCompleted + 1,
       };
     });
+    burst();
+    awardFact();
   };
 
   const handleUnlockItem = (item: RewardItem) => {
-    setPlayer((prev) => {
+    commit((prev) => {
       if (prev.unlockedItems.includes(item.id) || prev.coins < item.cost) return prev;
       const updated: PlayerState = {
         ...prev,
@@ -264,7 +380,7 @@ export function App() {
   };
 
   const handleEquipItem = (item: RewardItem) => {
-    setPlayer((prev) => {
+    commit((prev) => {
       if (!prev.unlockedItems.includes(item.id)) return prev;
       const updated = { ...prev };
       if (item.category === 'kit') updated.kitColor = item.value;
@@ -276,6 +392,21 @@ export function App() {
 
   return (
     <div className="app-shell">
+      <Confetti burst={confettiKey} />
+      {cheer && (
+        <div key={cheer.key} className="cheer-pop" role="status" aria-live="polite">
+          {cheer.text}
+        </div>
+      )}
+      {pendingFact && (
+        <FactPopup
+          fact={pendingFact}
+          name={name}
+          total={FUN_FACTS.length}
+          found={player.collectedFacts.length}
+          onClose={() => setPendingFact(null)}
+        />
+      )}
       <header className="scoreboard-header">
         <div
           className="club-brand"
@@ -313,7 +444,7 @@ export function App() {
             type="button"
             className="icon-btn"
             aria-label={player.soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
-            onClick={() => setPlayer((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
+            onClick={() => commit((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
           >
             {player.soundEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
@@ -321,6 +452,11 @@ export function App() {
           <button type="button" className="icon-btn" onClick={() => navigate('locker')}>
             <Shirt size={18} />
             Locker
+          </button>
+
+          <button type="button" className="icon-btn" onClick={onSwitchPlayer} title="Switch player">
+            <Users size={18} />
+            Switch
           </button>
 
           <button type="button" className="icon-btn" onClick={() => navigate('parent')}>
@@ -345,16 +481,16 @@ export function App() {
 
         {route === 'home' && (
           <>
-            <section className="pitch-hero" aria-label="Club Stadium Hub">
+            <section className="pitch-hero" aria-label="Club Stadium Hub" data-mascot={equippedMascotItem.icon}>
               <div>
                 <span className="hero-badge">
                   <Sparkles size={14} />
                   {equippedStadiumItem.icon} {equippedStadiumItem.name} • Mascot: {equippedMascotItem.icon}{' '}
                   {equippedMascotItem.name}
                 </span>
-                <h2 className="hero-title">Kick Off Year 4 English, Geography &amp; Science!</h2>
+                <h2 className="hero-title">Hi {name}! {equippedMascotItem.icon} Ready to play?</h2>
                 <p className="hero-desc">
-                  Every drill takes just 2–4 minutes. Score goals to earn Match Coins, unlock new football kits, and build your stadium!
+                  Score goals to earn Match Coins, collect fun fact cards, win badges and unlock new kits, mascots and stadiums!
                 </p>
 
                 <div className="xp-bar-wrap">
@@ -381,8 +517,20 @@ export function App() {
                   <Shirt size={18} />
                   Kits &amp; Trophy Cabinet ({player.badges.length}/{BADGE_DEFS.length})
                 </button>
+                <button type="button" className="btn btn--ghost" onClick={() => navigate('facts')}>
+                  <Lightbulb size={18} />
+                  My Fun Facts ({player.collectedFacts.length}/{FUN_FACTS.length})
+                </button>
               </div>
             </section>
+
+            <button type="button" className="fact-of-day" onClick={() => navigate('facts')}>
+              <span className="fact-of-day-emoji">{factOfTheDay.emoji}</span>
+              <span>
+                <strong>Fun fact of the day</strong>
+                <span className="fact-of-day-text">{factOfTheDay.text}</span>
+              </span>
+            </button>
 
             {/* Year 4 English Section */}
             <div className="section-header">
@@ -408,6 +556,36 @@ export function App() {
                     <div className="arena-footer">
                       <span>{card.cta}</span>
                       <span>⚽ +10 Coins/Goal</span>
+                    </div>
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Year 4 Maths Section */}
+            <div className="section-header" style={{ marginBlockStart: '0.5rem' }}>
+              <h2 className="section-title">
+                <Calculator size={20} color="#f97316" />
+                Number Crunchers: Year 4 Maths
+              </h2>
+              <p className="section-sub">Quizzes on every topic plus a times table shootout</p>
+            </div>
+
+            <div className="arena-grid arena-grid--maths">
+              {MATHS_ARENAS.map((card) => (
+                <div key={card.route} className="arena-card-wrap">
+                  <button type="button" className="arena-card arena-card--maths" onClick={() => navigate(card.route)}>
+                    <div>
+                      <div className="arena-card-top">
+                        <div className="arena-icon arena-icon--maths">{card.icon}</div>
+                        <span className="arena-tag">{card.tag}</span>
+                      </div>
+                      <h3 className="arena-title">{card.title}</h3>
+                      <p className="arena-desc">{card.desc}</p>
+                    </div>
+                    <div className="arena-footer arena-footer--maths">
+                      <span>{card.cta}</span>
+                      <span>🔢 +10 Coins/Goal</span>
                     </div>
                   </button>
                 </div>
@@ -489,6 +667,32 @@ export function App() {
             onBack={() => navigate('home')}
           />
         )}
+
+        {route === 'maths-quiz' && (
+          <MathsQuiz
+            name={name}
+            soundEnabled={player.soundEnabled}
+            onRecordAnswer={handleRecordAnswer}
+            onCompleteDrill={handleCompleteDrill}
+            onBack={() => navigate('home')}
+          />
+        )}
+
+        {route === 'maths-sprint' && (
+          <MathsSprint
+            name={name}
+            best={player.sprintBest}
+            soundEnabled={player.soundEnabled}
+            onRecordAnswer={handleRecordAnswer}
+            onCompleteDrill={handleCompleteDrill}
+            onSprintTime={(secs) =>
+              commit((p) => (p.sprintBest === null || secs < p.sprintBest ? { ...p, sprintBest: secs } : p))
+            }
+            onBack={() => navigate('home')}
+          />
+        )}
+
+        {route === 'facts' && <FactsBook collected={player.collectedFacts} onBack={() => navigate('home')} />}
 
         {route === 'english-grammar' && (
           <GrammarGame
@@ -592,7 +796,7 @@ export function App() {
             onUnlockItem={handleUnlockItem}
             onEquipItem={handleEquipItem}
             onUpdateProfile={(playerName, clubName, crestEmoji) =>
-              setPlayer((p) => ({ ...p, playerName, clubName, crestEmoji }))
+              commit((p) => ({ ...p, playerName, clubName, crestEmoji }))
             }
             onBack={() => navigate('home')}
           />
@@ -601,18 +805,18 @@ export function App() {
         {route === 'parent' && (
           <ParentCorner
             player={player}
-            onToggleSound={() => setPlayer((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
-            onToggleSpeech={() => setPlayer((p) => ({ ...p, speechEnabled: !p.speechEnabled }))}
-            onUpdatePin={(parentPin) => setPlayer((p) => ({ ...p, parentPin }))}
-            onRestoreState={(next) => setPlayer(next)}
-            onResetAll={() => setPlayer(createInitialState())}
+            onToggleSound={() => commit((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
+            onToggleSpeech={() => commit((p) => ({ ...p, speechEnabled: !p.speechEnabled }))}
+            onUpdatePin={(parentPin) => commit((p) => ({ ...p, parentPin }))}
+            onRestoreState={(next) => commit(() => next)}
+            onResetAll={() => commit((p) => ({ ...createInitialState(), playerName: p.playerName, crestEmoji: p.crestEmoji }))}
             onBack={() => navigate('home')}
           />
         )}
       </main>
 
       <footer className="footer-note">
-        Striker Academy FC • Free Local &amp; Offline PWA • Aligned with UK National Curriculum (Lower KS2 / Year 4)
+        Striker Academy • Playing as {name} • Free, offline &amp; ad-free • UK Year 4 curriculum
       </footer>
     </div>
   );

@@ -12,7 +12,7 @@ interface LockerRoomProps {
   onBack: () => void;
 }
 
-const CREST_OPTIONS = ['⚽', '🦁', '⚡', '🦊', '🔥', '🏆'];
+const CREST_OPTIONS = ['⚽', '🦁', '⚡', '🦊', '🔥', '🏆', '🐼', '🦄', '🐉', '🦈', '🤖', '🐙', '🚀', '🐯', '🐸'];
 
 export function LockerRoom({
   player,
@@ -112,7 +112,7 @@ export function LockerRoom({
             className="btn btn--primary"
             style={{ marginInlineStart: 'auto' }}
             onClick={() => {
-              onUpdateProfile(nameInput.trim() || 'Striker #9', clubInput.trim() || 'Striker United FC', crestInput);
+              onUpdateProfile(nameInput.trim() || player.playerName, clubInput.trim() || 'Striker United FC', crestInput);
               playTone('coin', player.soundEnabled);
               setSavedBanner(true);
               setTimeout(() => setSavedBanner(false), 2000);

@@ -1,6 +1,6 @@
-import type { RewardItem } from '../types';
+import type { PlayerState, RewardItem } from '../types';
 
-export const REWARD_ITEMS: RewardItem[] = [
+const BASE_REWARD_ITEMS: RewardItem[] = [
   {
     id: 'kit-emerald',
     category: 'kit',
@@ -100,7 +100,25 @@ export const REWARD_ITEMS: RewardItem[] = [
     cost: 90,
     description: '90,000 cheering fans under the iconic arch!',
   },
+  { id: 'kit-purple', category: 'kit', name: 'Galaxy Purple Kit', icon: '👕', value: '#7c3aed', cost: 30, description: 'Out-of-this-world cosmic colours!' },
+  { id: 'kit-pink', category: 'kit', name: 'Bubblegum Pink Kit', icon: '👕', value: '#ec4899', cost: 30, description: 'Bright, bold and super speedy.' },
+  { id: 'kit-orange', category: 'kit', name: 'Sunset Orange Kit', icon: '👕', value: '#ea580c', cost: 40, description: 'Glows like a summer evening match.' },
+  { id: 'kit-teal', category: 'kit', name: 'Ocean Teal Kit', icon: '👕', value: '#0d9488', cost: 40, description: 'Cool as a splash in the sea.' },
+  { id: 'mascot-panda', category: 'mascot', name: 'Bamboo the Panda', icon: '🐼', value: '🐼', cost: 35, description: 'Calm, cuddly and brilliant at goalkeeping.' },
+  { id: 'mascot-unicorn', category: 'mascot', name: 'Sparkle the Unicorn', icon: '🦄', value: '🦄', cost: 55, description: 'Leaves a rainbow trail on the pitch!' },
+  { id: 'mascot-robot', category: 'mascot', name: 'Beep the Robot', icon: '🤖', value: '🤖', cost: 60, description: 'Computes the perfect pass every time.' },
+  { id: 'mascot-shark', category: 'mascot', name: 'Chomp the Shark', icon: '🦈', value: '🦈', cost: 65, description: 'Hungry for goals!' },
+  { id: 'mascot-octopus', category: 'mascot', name: 'Ollie the Octopus', icon: '🐙', value: '🐙', cost: 50, description: 'Eight arms means eight tackles.' },
+  { id: 'stadium-moon', category: 'stadium', name: 'Moon Base Arena', icon: '🌙', value: 'Moon Base Arena', cost: 110, description: 'Play in low gravity. Every kick goes miles!' },
+  { id: 'stadium-beach', category: 'stadium', name: 'Sunny Beach Pitch', icon: '🏖️', value: 'Sunny Beach Pitch', cost: 75, description: 'Sand, sun and seagulls cheering.' },
+  { id: 'stadium-jungle', category: 'stadium', name: 'Jungle Cup Ground', icon: '🌴', value: 'Jungle Cup Ground', cost: 100, description: 'Parrots and monkeys in the stands!' },
 ];
+
+const CATEGORY_ORDER: Record<RewardItem['category'], number> = { kit: 0, mascot: 1, stadium: 2 };
+/** Kits, then mascots, then stadiums; cheapest first within each group. */
+export const REWARD_ITEMS: RewardItem[] = [...BASE_REWARD_ITEMS].sort(
+  (a, b) => CATEGORY_ORDER[a.category] - CATEGORY_ORDER[b.category] || a.cost - b.cost
+);
 
 export interface BadgeDef {
   id: string;
@@ -118,4 +136,46 @@ export const BADGE_DEFS: BadgeDef[] = [
   { id: 'press-box', name: 'Match Reporter', icon: '📰', desc: 'Publish a Matchday Chronicle.' },
   { id: 'science-spark', name: 'Lab Explorer', icon: '⚡', desc: 'Complete any Stadium Science Lab mission.' },
   { id: 'ten-goals', name: 'Golden Boot', icon: '🥾', desc: 'Score 10+ total career goals.' },
+  { id: 'maths-wizard', name: 'Maths Wizard', icon: '🧙', desc: 'Finish a Maths round.' },
+  { id: 'times-table-titan', name: 'Times Table Titan', icon: '⚡', desc: 'Finish a Penalty Shootout Sprint.' },
+  { id: 'world-traveller', name: 'World Traveller', icon: '🌍', desc: 'Finish a Geography round.' },
+  { id: 'perfect-round', name: 'Perfect Round', icon: '💯', desc: 'Get every question right in a round.' },
+  { id: 'streak-5', name: 'On Fire!', icon: '🔥', desc: 'Get 5 answers right in a row.' },
+  { id: 'streak-10', name: 'Unstoppable', icon: '🚀', desc: 'Get 10 answers right in a row.' },
+  { id: 'fifty-goals', name: 'Goal Machine', icon: '🎯', desc: 'Score 50 career goals.' },
+  { id: 'hundred-goals', name: 'Century Club', icon: '👑', desc: 'Score 100 career goals.' },
+  { id: 'coin-collector', name: 'Coin Collector', icon: '🪙', desc: 'Hold 200 Match Coins at once.' },
+  { id: 'fact-finder', name: 'Fact Finder', icon: '💡', desc: 'Collect 10 fun facts.' },
+  { id: 'fact-master', name: 'Fact Master', icon: '🧠', desc: 'Collect 40 fun facts.' },
+  { id: 'all-rounder', name: 'All-Rounder', icon: '🌈', desc: 'Play English, Maths, Geography and Science.' },
+  { id: 'level-3', name: 'Rising Star', icon: '⭐', desc: 'Reach level 3.' },
+  { id: 'level-5', name: 'Club Captain', icon: '🏅', desc: 'Reach level 5.' },
+  { id: 'shopper', name: 'Locker Shopper', icon: '🛍️', desc: 'Unlock your first reward in the Locker Room.' },
 ];
+
+const ENGLISH_SKILLS = [
+  'fronted-adverbials', 'direct-speech', 'apostrophes', 'standard-english', 'expanded-clauses',
+  'year34-spelling', 'homophones', 'prefixes-suffixes', 'reading-comprehension', 'writing-composition',
+] as const;
+const SCIENCE_SKILLS = ['electricity', 'states-of-matter', 'sound', 'animals-humans', 'living-things'] as const;
+
+/** Badges that depend on overall progress rather than on a specific game. */
+export function getAutoBadges(p: PlayerState, level: number): string[] {
+  const played = (ids: readonly string[]) => ids.some((id) => (p.skills[id as keyof PlayerState['skills']]?.attempts ?? 0) > 0);
+  const out: string[] = [];
+  if (p.goals >= 1) out.push('first-goal');
+  if (p.bestStreak >= 3) out.push('hat-trick');
+  if (p.bestStreak >= 5) out.push('streak-5');
+  if (p.bestStreak >= 10) out.push('streak-10');
+  if (p.goals >= 10) out.push('ten-goals');
+  if (p.goals >= 50) out.push('fifty-goals');
+  if (p.goals >= 100) out.push('hundred-goals');
+  if (p.coins >= 200) out.push('coin-collector');
+  if (p.collectedFacts.length >= 10) out.push('fact-finder');
+  if (p.collectedFacts.length >= 40) out.push('fact-master');
+  if (level >= 3) out.push('level-3');
+  if (level >= 5) out.push('level-5');
+  if (p.unlockedItems.length > 3) out.push('shopper');
+  if (played(ENGLISH_SKILLS) && played(['maths']) && played(['geography']) && played(SCIENCE_SKILLS)) out.push('all-rounder');
+  return out;
+}

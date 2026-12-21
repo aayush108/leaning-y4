@@ -1,4 +1,12 @@
 import type { ScienceQuizItem } from '../types';
+import { shuffleChoices } from '../utils/shuffle';
+import {
+  EXTRA_ANIMALS_QUIZ,
+  EXTRA_ELECTRICITY_QUIZ,
+  EXTRA_HABITATS_QUIZ,
+  EXTRA_MATTER_QUIZ,
+  EXTRA_SOUND_QUIZ,
+} from './extraScience';
 
 export interface ConductorMaterial {
   id: string;
@@ -53,7 +61,7 @@ export const CONDUCTOR_MATERIALS: ConductorMaterial[] = [
   },
 ];
 
-export const ELECTRICITY_QUIZ: ScienceQuizItem[] = [
+const BASE_ELECTRICITY_QUIZ: ScienceQuizItem[] = [
   {
     id: 'el-1',
     skill: 'electricity',
@@ -127,7 +135,7 @@ export const WATER_CYCLE_STAGES: WaterCycleStage[] = [
   },
 ];
 
-export const MATTER_QUIZ: ScienceQuizItem[] = [
+const BASE_MATTER_QUIZ: ScienceQuizItem[] = [
   {
     id: 'mt-1',
     skill: 'states-of-matter',
@@ -172,7 +180,7 @@ export const MATTER_QUIZ: ScienceQuizItem[] = [
   },
 ];
 
-export const SOUND_QUIZ: ScienceQuizItem[] = [
+const BASE_SOUND_QUIZ: ScienceQuizItem[] = [
   {
     id: 'sd-1',
     skill: 'sound',
@@ -273,7 +281,7 @@ export const DIGESTIVE_ORGANS: DigestiveOrgan[] = [
   },
 ];
 
-export const ANIMALS_QUIZ: ScienceQuizItem[] = [
+const BASE_ANIMALS_QUIZ: ScienceQuizItem[] = [
   {
     id: 'an-1',
     skill: 'animals-humans',
@@ -396,7 +404,7 @@ export const PARK_CREATURES: CreatureNode[] = [
   },
 ];
 
-export const HABITATS_QUIZ: ScienceQuizItem[] = [
+const BASE_HABITATS_QUIZ: ScienceQuizItem[] = [
   {
     id: 'hb-1',
     skill: 'living-things',
@@ -437,3 +445,9 @@ export const HABITATS_QUIZ: ScienceQuizItem[] = [
     coachTip: 'A classification key narrows down species step-by-step using observable features.',
   },
 ];
+
+export const ELECTRICITY_QUIZ: ScienceQuizItem[] = [...BASE_ELECTRICITY_QUIZ, ...EXTRA_ELECTRICITY_QUIZ].map(shuffleChoices);
+export const MATTER_QUIZ: ScienceQuizItem[] = [...BASE_MATTER_QUIZ, ...EXTRA_MATTER_QUIZ].map(shuffleChoices);
+export const SOUND_QUIZ: ScienceQuizItem[] = [...BASE_SOUND_QUIZ, ...EXTRA_SOUND_QUIZ].map(shuffleChoices);
+export const ANIMALS_QUIZ: ScienceQuizItem[] = [...BASE_ANIMALS_QUIZ, ...EXTRA_ANIMALS_QUIZ].map(shuffleChoices);
+export const HABITATS_QUIZ: ScienceQuizItem[] = [...BASE_HABITATS_QUIZ, ...EXTRA_HABITATS_QUIZ].map(shuffleChoices);

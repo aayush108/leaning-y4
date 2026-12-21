@@ -5,8 +5,11 @@ import type {
   ReadingPassage,
   SpellingWordItem,
 } from '../types';
+import { shuffleChoices } from '../utils/shuffle';
+import { EXTRA_GRAMMAR_QUESTIONS } from './extraHumanities';
+import { EXTRA_SPELLING_WORDS } from './extraScience';
 
-export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
+const BASE_GRAMMAR_QUESTIONS: GrammarQuestion[] = [
   // Fronted Adverbials (comma-tap & multiple-choice)
   {
     id: 'fa-1',
@@ -297,7 +300,7 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
   },
 ];
 
-export const SPELLING_WORDS: SpellingWordItem[] = [
+const BASE_SPELLING_WORDS: SpellingWordItem[] = [
   {
     id: 'sp-1',
     word: 'accidentally',
@@ -1050,3 +1053,6 @@ export const PROOFREAD_CHALLENGES: ProofReadChallenge[] = [
       'Put the question mark INSIDE the inverted commas, and place the plural possessive apostrophe AFTER the s in "players\'".',
   },
 ];
+
+export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [...BASE_GRAMMAR_QUESTIONS, ...EXTRA_GRAMMAR_QUESTIONS].map(shuffleChoices);
+export const SPELLING_WORDS: SpellingWordItem[] = [...BASE_SPELLING_WORDS, ...EXTRA_SPELLING_WORDS];

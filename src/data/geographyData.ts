@@ -1,3 +1,5 @@
+import { shuffleChoices } from '../utils/shuffle';
+import { EXTRA_GEOGRAPHY_QUESTIONS } from './extraHumanities';
 export interface ExplorerCountry {
   id: string;
   name: string;
@@ -113,7 +115,7 @@ export const EXPLORER_COUNTRIES: ExplorerCountry[] = [
   },
 ];
 
-export const GEOGRAPHY_QUESTIONS: GeographyQuestion[] = [
+const BASE_GEOGRAPHY_QUESTIONS: GeographyQuestion[] = [
   {
     id: 'geo-continent-brazil',
     topic: 'Continents',
@@ -251,3 +253,5 @@ export const GEOGRAPHY_QUESTIONS: GeographyQuestion[] = [
     example: 'The 2002 World Cup was co-hosted by Japan and South Korea.',
   },
 ];
+
+export const GEOGRAPHY_QUESTIONS: GeographyQuestion[] = [...BASE_GEOGRAPHY_QUESTIONS, ...EXTRA_GEOGRAPHY_QUESTIONS].map(shuffleChoices);

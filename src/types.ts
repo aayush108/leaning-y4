@@ -1,4 +1,4 @@
-export type Subject = 'english' | 'geography' | 'science';
+export type Subject = 'english' | 'maths' | 'geography' | 'science';
 
 export type SkillId =
   // English Year 4 areas
@@ -13,6 +13,8 @@ export type SkillId =
   | 'reading-comprehension'
   | 'writing-composition'
   | 'geography'
+  // Maths
+  | 'maths'
   // Science Year 4 areas
   | 'electricity'
   | 'states-of-matter'
@@ -33,6 +35,9 @@ export type GameRoute =
   | 'science-animals'
   | 'science-habitats'
   | 'geography-world-cup'
+  | 'maths-quiz'
+  | 'maths-sprint'
+  | 'facts'
   | 'locker'
   | 'parent';
 
@@ -58,6 +63,8 @@ export interface PlayerState {
   equippedMascot: string;
   equippedStadium: string;
   badges: string[];
+  collectedFacts: string[];
+  sprintBest: number | null;
   soundEnabled: boolean;
   speechEnabled: boolean;
   parentPin: string;
