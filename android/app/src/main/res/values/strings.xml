@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Striker Academy Y4</string>
+    <string name="title_activity_main">Striker Academy Y4</string>
+    <string name="package_name">com.strikeracademy.year4</string>
+    <string name="custom_url_scheme">com.strikeracademy.year4</string>
+</resources>
