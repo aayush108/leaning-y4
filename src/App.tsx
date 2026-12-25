@@ -22,6 +22,8 @@ import { MathsQuiz } from './components/MathsQuiz';
 import { MathsSprint } from './components/MathsSprint';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
+import { JourneyMap, StarRow } from './components/JourneyMap';
+import { journeyStates } from './data/journey';
 import { FUN_FACTS, type FunFact } from './data/funFacts';
 import { DailyMatchGame } from './components/DailyMatchGame';
 import { GeographyGame } from './components/GeographyGame';
@@ -325,6 +327,10 @@ function GameApp({
   const name = player.playerName;
   const coinBump = usePulse(player.coins);
   const goalBump = usePulse(player.goals);
+  const journey = useMemo(() => journeyStates(player), [player]);
+  const starsByRoute = useMemo(() => new Map(journey.map((s) => [s.route, s.stars])), [journey]);
+  const starsFor = (route: GameRoute) => starsByRoute.get(route) ?? 0;
+  const nextStop = journey.find((s) => s.unlocked && s.stars < 3) ?? null;
   const factOfTheDay = useMemo(() => FUN_FACTS[Math.floor(Date.now() / 86_400_000) % FUN_FACTS.length], []);
 
   const equippedMascotItem =
@@ -515,17 +521,17 @@ function GameApp({
 
           <button type="button" className="icon-btn" onClick={() => navigate('locker')}>
             <Shirt size={18} />
-            Locker
+            <span className="btn-label">Locker</span>
           </button>
 
           <button type="button" className="icon-btn" onClick={onSwitchPlayer} title="Switch player">
             <Users size={18} />
-            Switch
+            <span className="btn-label">Switch</span>
           </button>
 
           <button type="button" className="icon-btn" onClick={() => navigate('parent')}>
             <Lock size={17} />
-            Parent
+            <span className="btn-label">Parent</span>
           </button>
         </div>
       </header>
@@ -574,6 +580,11 @@ function GameApp({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                {nextStop && (
+                  <button type="button" className="btn btn--primary" onClick={() => navigate(nextStop.route)}>
+                    ▶ Continue: {nextStop.title}
+                  </button>
+                )}
                 <button type="button" className={`btn btn--gold ${dailyDoneToday ? '' : 'btn--glow'}`} onClick={() => navigate('daily')}>
                   <Trophy size={19} />
                   {dailyDoneToday ? 'Replay Daily Cup Match' : 'Daily Cup (+35 Coins!)'}
@@ -597,6 +608,11 @@ function GameApp({
               </span>
             </button>
 
+            <JourneyMap states={journey} name={name} onOpen={navigate} />
+
+            <details className="all-games">
+              <summary className="all-games-summary">📚 All games: pick any one to play</summary>
+
             {/* Year 4 English Section */}
             <div className="section-header">
               <h2 className="section-title">
@@ -617,6 +633,7 @@ function GameApp({
                       </div>
                       <h3 className="arena-title">{card.title}</h3>
                       <p className="arena-desc">{card.desc}</p>
+                      <StarRow stars={starsFor(card.route)} />
                     </div>
                     <div className="arena-footer">
                       <span>{card.cta}</span>
@@ -647,6 +664,7 @@ function GameApp({
                       </div>
                       <h3 className="arena-title">{card.title}</h3>
                       <p className="arena-desc">{card.desc}</p>
+                      <StarRow stars={starsFor(card.route)} />
                     </div>
                     <div className="arena-footer arena-footer--maths">
                       <span>{card.cta}</span>
@@ -677,6 +695,7 @@ function GameApp({
                       </div>
                       <h3 className="arena-title">{card.title}</h3>
                       <p className="arena-desc">{card.desc}</p>
+                      <StarRow stars={starsFor(card.route)} />
                     </div>
                     <div className="arena-footer arena-footer--geography">
                       <span>{card.cta}</span>
@@ -711,6 +730,7 @@ function GameApp({
                       </div>
                       <h3 className="arena-title">{card.title}</h3>
                       <p className="arena-desc">{card.desc}</p>
+                      <StarRow stars={starsFor(card.route)} />
                     </div>
                     <div className="arena-footer" style={{ color: 'var(--accent-cyan)' }}>
                       <span>{card.cta}</span>
@@ -720,6 +740,7 @@ function GameApp({
                 </div>
               ))}
             </div>
+            </details>
           </>
         )}
 
