@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -15,29 +15,15 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { DashBubble } from './components/DashBubble';
 import { Confetti } from './components/Confetti';
 import { FactPopup } from './components/FactPopup';
 import { FactsBook } from './components/FactsBook';
-import { MathsQuiz } from './components/MathsQuiz';
-import { MathsSprint } from './components/MathsSprint';
 import { WelcomeScreen } from './components/WelcomeScreen';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
 import { JourneyMap, StarRow } from './components/JourneyMap';
 import { journeyStates } from './data/journey';
 import { FUN_FACTS, type FunFact } from './data/funFacts';
-import { DailyMatchGame } from './components/DailyMatchGame';
-import { GeographyGame } from './components/GeographyGame';
-import { GrammarGame } from './components/english/GrammarGame';
-import { ReadingGame } from './components/english/ReadingGame';
-import { SpellingGame } from './components/english/SpellingGame';
-import { WritingGame } from './components/english/WritingGame';
-import { LockerRoom } from './components/LockerRoom';
-import { ParentCorner } from './components/ParentCorner';
-import { AnimalsLab } from './components/science/AnimalsLab';
-import { ElectricityLab } from './components/science/ElectricityLab';
-import { HabitatsLab } from './components/science/HabitatsLab';
-import { MatterLab } from './components/science/MatterLab';
-import { SoundLab } from './components/science/SoundLab';
 import { BADGE_DEFS, getAutoBadges, REWARD_ITEMS } from './data/rewardsData';
 import type { GameRoute, PlayerState, RewardItem, SkillId } from './types';
 import { playTone, stopSpeaking, type ToneType } from './utils/audio';
@@ -54,6 +40,22 @@ import {
   savePlayerState,
   type PlayerProfile,
 } from './utils/storage';
+
+const MathsQuiz = lazy(() => import('./components/MathsQuiz').then((m) => ({ default: m.MathsQuiz })));
+const MathsSprint = lazy(() => import('./components/MathsSprint').then((m) => ({ default: m.MathsSprint })));
+const DailyMatchGame = lazy(() => import('./components/DailyMatchGame').then((m) => ({ default: m.DailyMatchGame })));
+const GeographyGame = lazy(() => import('./components/GeographyGame').then((m) => ({ default: m.GeographyGame })));
+const GrammarGame = lazy(() => import('./components/english/GrammarGame').then((m) => ({ default: m.GrammarGame })));
+const ReadingGame = lazy(() => import('./components/english/ReadingGame').then((m) => ({ default: m.ReadingGame })));
+const SpellingGame = lazy(() => import('./components/english/SpellingGame').then((m) => ({ default: m.SpellingGame })));
+const WritingGame = lazy(() => import('./components/english/WritingGame').then((m) => ({ default: m.WritingGame })));
+const LockerRoom = lazy(() => import('./components/LockerRoom').then((m) => ({ default: m.LockerRoom })));
+const ParentCorner = lazy(() => import('./components/ParentCorner').then((m) => ({ default: m.ParentCorner })));
+const AnimalsLab = lazy(() => import('./components/science/AnimalsLab').then((m) => ({ default: m.AnimalsLab })));
+const ElectricityLab = lazy(() => import('./components/science/ElectricityLab').then((m) => ({ default: m.ElectricityLab })));
+const HabitatsLab = lazy(() => import('./components/science/HabitatsLab').then((m) => ({ default: m.HabitatsLab })));
+const MatterLab = lazy(() => import('./components/science/MatterLab').then((m) => ({ default: m.MatterLab })));
+const SoundLab = lazy(() => import('./components/science/SoundLab').then((m) => ({ default: m.SoundLab })));
 
 interface ArenaCardDef {
   route: GameRoute;
@@ -537,6 +539,7 @@ function GameApp({
       </header>
 
       <main className="main-stage">
+        <Suspense fallback={<div className="loading-card" role="status">Warming up the pitch… ⚽</div>}>
         {toastBadge && (
           <div className="badge-toast" role="status" aria-live="polite">
             <span className="badge-toast-shine" aria-hidden="true" />
@@ -899,6 +902,8 @@ function GameApp({
             onBack={() => navigate('home')}
           />
         )}
+        </Suspense>
+        <DashBubble icon={equippedMascotItem.icon} speechEnabled={player.speechEnabled} />
       </main>
 
       <footer className="footer-note">

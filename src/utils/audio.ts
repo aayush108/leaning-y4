@@ -1,3 +1,4 @@
+import { dashReact, type DashMood } from './dash';
 let audioCtx: AudioContext | null = null;
 
 export function getAudioContext(): AudioContext | null {
@@ -45,7 +46,17 @@ function note(ctx: AudioContext, freq: number, start: number, dur: number, type:
   osc.stop(start + dur + 0.02);
 }
 
+const DASH_MOOD: Partial<Record<ToneType, DashMood>> = {
+  goal: 'cheer',
+  save: 'oops',
+  badge: 'celebrate',
+  levelup: 'celebrate',
+};
+
 export function playTone(type: ToneType, enabled: boolean, delaySec = 0): void {
+  // Dash reacts even when sound is off, so the feedback still shows.
+  const mood = DASH_MOOD[type];
+  if (mood && delaySec === 0) dashReact(mood);
   if (!enabled) return;
   const ctx = getAudioContext();
   if (!ctx) return;
