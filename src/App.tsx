@@ -23,7 +23,7 @@ import { WelcomeScreen } from './components/WelcomeScreen';
 import { LevelUpOverlay } from './components/LevelUpOverlay';
 import { JourneyMap, StarRow } from './components/JourneyMap';
 import { journeyStates } from './data/journey';
-import { FUN_FACTS, type FunFact } from './data/funFacts';
+import { FUN_FACTS, type FactCategory, type FunFact } from './data/funFacts';
 import { BADGE_DEFS, getAutoBadges, REWARD_ITEMS } from './data/rewardsData';
 import type { GameRoute, PlayerState, RewardItem, SkillId } from './types';
 import { playTone, stopSpeaking, type ToneType } from './utils/audio';
@@ -65,6 +65,27 @@ interface ArenaCardDef {
   title: string;
   desc: string;
   cta: string;
+}
+
+/** Stars earned across one subject, shown as a bar under its heading. */
+function SectionProgress({ cards, starsFor }: { cards: ArenaCardDef[]; starsFor: (route: GameRoute) => number }) {
+  const max = cards.length * 3;
+  const earned = cards.reduce((total, card) => total + starsFor(card.route), 0);
+  const pct = max ? Math.round((earned / max) * 100) : 0;
+  return (
+    <div className="section-progress" role="progressbar" aria-label="Stars earned in this subject" aria-valuemin={0} aria-valuemax={max} aria-valuenow={earned}>
+      <span className="section-progress-fill" style={{ inlineSize: `${pct}%` }} />
+      <small>⭐ {earned} / {max} stars</small>
+    </div>
+  );
+}
+
+const CATEGORY_BY_ROUTE: Record<string, FactCategory> = {
+  'english': 'english', 'maths': 'maths', 'geography': 'geography', 'science': 'science',
+};
+function categoryForRoute(route: GameRoute): FactCategory | null {
+  const key = Object.keys(CATEGORY_BY_ROUTE).find((k) => route.startsWith(k));
+  return key ? CATEGORY_BY_ROUTE[key] : null;
 }
 
 const ENGLISH_ARENAS: ArenaCardDef[] = [
@@ -243,6 +264,9 @@ function GameApp({
   const [player, setPlayer] = useState<PlayerState>(initial);
   const playerRef = useRef<PlayerState>(initial);
   const [route, setRoute] = useState<GameRoute>('home');
+  const [allGamesOpen, setAllGamesOpen] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1000px)').matches,
+  );
   const [toastBadge, setToastBadge] = useState<string | null>(null);
   const [cheer, setCheer] = useState<{ text: string; key: number } | null>(null);
   const [confettiKey, setConfettiKey] = useState(0);
@@ -339,6 +363,64 @@ function GameApp({
     REWARD_ITEMS.find((r) => r.id === player.equippedMascot) ?? REWARD_ITEMS.find((r) => r.id === 'mascot-fox')!;
   const equippedStadiumItem =
     REWARD_ITEMS.find((r) => r.id === player.equippedStadium) ?? REWARD_ITEMS.find((r) => r.id === 'stadium-training')!;
+
+  const isGameRoute = !['home', 'facts', 'locker', 'parent'].includes(route);
+  const sideFact = useMemo(() => {
+    const category = categoryForRoute(route);
+    const pool = category ? FUN_FACTS.filter((f) => f.category === category) : FUN_FACTS;
+    return pool[Math.floor(Date.now() / 60_000) % pool.length];
+  }, [route]);
+
+  // Keyboard play: 1-4 pick answers, Enter continues, arrows move between choices.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      if (/^[1-4]$/.test(e.key)) {
+        if (route === 'home') return;
+        const options = [...document.querySelectorAll<HTMLButtonElement>('.option-btn')].filter((b) => !b.disabled);
+        const pick = options[Number(e.key) - 1];
+        if (pick) {
+          e.preventDefault();
+          pick.click();
+        }
+        return;
+      }
+
+      if (e.key === 'Enter' && route !== 'home' && !(target && target.tagName === 'BUTTON' && !target.classList.contains('option-btn'))) {
+        const next = [...document.querySelectorAll<HTMLButtonElement>('.stage-main button')].find(
+          (b) => !b.disabled && /^(Next|Finish round|Keep playing)/.test(b.textContent?.trim() ?? ''),
+        );
+        if (next) {
+          e.preventDefault();
+          next.click();
+        }
+        return;
+      }
+
+      if (e.key.startsWith('Arrow')) {
+        const active = document.activeElement as HTMLElement | null;
+        const selectors = ['.option-btn', '.journey-node', '.arena-card'];
+        const selector = selectors.find((sel) => active?.matches(sel));
+        if (!active || !selector) return;
+        const list = [...document.querySelectorAll<HTMLElement>(selector)].filter(
+          (el) =>
+            !(el as HTMLButtonElement).disabled &&
+            !el.classList.contains('journey-node--locked') &&
+            el.offsetParent !== null,
+        );
+        const index = list.indexOf(active);
+        if (index < 0) return;
+        const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+        e.preventDefault();
+        list[(index + step + list.length) % list.length].focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [route]);
 
   const handleRecordAnswer = (skill: SkillId, isCorrect: boolean, coins: number, xp: number) => {
     const nextStreak = isCorrect ? playerRef.current.streak + 1 : 0;
@@ -538,7 +620,8 @@ function GameApp({
         </div>
       </header>
 
-      <main className="main-stage">
+      <main className={`main-stage${isGameRoute ? ' has-side' : ''}`}>
+        <div className="stage-main">
         <Suspense fallback={<div className="loading-card" role="status">Warming up the pitch… ⚽</div>}>
         {toastBadge && (
           <div className="badge-toast" role="status" aria-live="polite">
@@ -554,7 +637,7 @@ function GameApp({
         )}
 
         {route === 'home' && (
-          <>
+          <div className="home-layout">
             <section className="pitch-hero" aria-label="Club Stadium Hub" data-mascot={equippedMascotItem.icon}>
               <div>
                 <span className="hero-badge">
@@ -613,7 +696,7 @@ function GameApp({
 
             <JourneyMap states={journey} name={name} onOpen={navigate} />
 
-            <details className="all-games">
+            <details className="all-games" open={allGamesOpen} onToggle={(e) => setAllGamesOpen(e.currentTarget.open)}>
               <summary className="all-games-summary">📚 All games: pick any one to play</summary>
 
             {/* Year 4 English Section */}
@@ -624,6 +707,8 @@ function GameApp({
               </h2>
               <p className="section-sub">Grammar, Spelling, Reading Inference &amp; Match Report Writing</p>
             </div>
+
+            <SectionProgress cards={ENGLISH_ARENAS} starsFor={starsFor} />
 
             <div className="arena-grid">
               {ENGLISH_ARENAS.map((card) => (
@@ -656,6 +741,8 @@ function GameApp({
               <p className="section-sub">Quizzes on every topic plus a times table shootout</p>
             </div>
 
+            <SectionProgress cards={MATHS_ARENAS} starsFor={starsFor} />
+
             <div className="arena-grid arena-grid--maths">
               {MATHS_ARENAS.map((card) => (
                 <div key={card.route} className="arena-card-wrap">
@@ -686,6 +773,8 @@ function GameApp({
               </h2>
               <p className="section-sub">Countries, continents, capitals, map skills and physical features</p>
             </div>
+
+            <SectionProgress cards={GEOGRAPHY_ARENAS} starsFor={starsFor} />
 
             <div className="arena-grid arena-grid--geography">
               {GEOGRAPHY_ARENAS.map((card) => (
@@ -718,6 +807,8 @@ function GameApp({
               <p className="section-sub">All 5 statutory Year 4 Science topics with live experiments</p>
             </div>
 
+            <SectionProgress cards={SCIENCE_ARENAS} starsFor={starsFor} />
+
             <div className="arena-grid">
               {SCIENCE_ARENAS.map((card) => (
                 <div key={card.route} className="arena-card-wrap">
@@ -744,7 +835,7 @@ function GameApp({
               ))}
             </div>
             </details>
-          </>
+          </div>
         )}
 
         {route === 'daily' && (
@@ -903,6 +994,21 @@ function GameApp({
           />
         )}
         </Suspense>
+        </div>
+        {isGameRoute && (
+          <aside className="stage-side" aria-label="Match info">
+            <div className="stage-stat-row">
+              <span>🪙 {player.coins}</span>
+              <span>🔥 {player.streak} in a row</span>
+              <span>⭐ {journey.reduce((n, st) => n + st.stars, 0)} / 36</span>
+            </div>
+            <div className="did-you-know">
+              <span className="did-you-know-label">💡 Did you know?</span>
+              <p>{sideFact.emoji} {sideFact.text}</p>
+            </div>
+            <p className="keys-hint">⌨️ Press 1–4 to pick an answer, Enter for the next question, arrow keys to move between choices.</p>
+          </aside>
+        )}
         <DashBubble icon={equippedMascotItem.icon} speechEnabled={player.speechEnabled} />
       </main>
 
