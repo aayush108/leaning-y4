@@ -2042,3 +2042,93 @@ input::placeholder, textarea::placeholder { color: #7b6aa8; }
 @media (prefers-reduced-motion: reduce) {
   .dash-bubble, .dash-avatar { animation: none !important; }
 }
+
+/* =========================================================================
+   DESKTOP LAYOUT, SUBJECT PROGRESS, GAME SIDE PANEL, KEYBOARD FOCUS
+   ========================================================================= */
+html { min-block-size: 100%; background-color: #f5eeff; }
+body { min-block-size: 100vh; }
+
+/* Keyboard users always see where focus is */
+:where(button, a, [tabindex]):focus-visible {
+  outline: 3px solid #ffd23f;
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+/* Subject progress bar under each section heading */
+.section-progress {
+  position: relative;
+  overflow: hidden;
+  margin-block: 0.4rem 0.9rem;
+  block-size: 1.6rem;
+  background: #ece6fb;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+.section-progress-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: linear-gradient(90deg, #34d399, #ffd23f);
+  transition: inline-size 0.5s ease;
+}
+.section-progress small {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Game side panel: only shown on wide screens */
+.stage-side { display: none; }
+.keys-hint { margin: 0; font-size: 0.82rem; opacity: 0.85; }
+.did-you-know {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  border: 3px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: 4px 5px 0 var(--ink);
+}
+.did-you-know p { margin: 0; font-weight: 600; }
+.did-you-know-label { font-weight: 700; color: #be185d; }
+.stage-stat-row { display: flex; flex-wrap: wrap; gap: 0.5rem; font-weight: 700; }
+.stage-stat-row span {
+  padding: 0.3rem 0.7rem;
+  background: #fff3b8;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+@media (min-width: 1000px) {
+  .app-shell { inline-size: min(1280px, 100%); }
+
+  /* Home: full-width hero, fun fact, then the journey and all games stacked */
+  .home-layout { display: grid; gap: 1.25rem; }
+  .home-layout > .pitch-hero .hero-title { font-size: 2.1rem; }
+
+  /* Journey stops in a four-column grid instead of one tall zigzag */
+  .journey-path { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem 0.6rem; }
+  .journey-path::before { display: none; }
+  .journey-stop, .journey-stop--left, .journey-stop--right { inline-size: auto; justify-self: center; }
+
+  /* Game screens: stage on the left, sticky info panel on the right */
+  .main-stage.has-side {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 290px;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  .main-stage.has-side > .stage-main { min-inline-size: 0; display: grid; gap: 1.1rem; }
+  .main-stage.has-side > .stage-side {
+    display: grid;
+    gap: 0.9rem;
+    position: sticky;
+    inset-block-start: 1rem;
+  }
+}
